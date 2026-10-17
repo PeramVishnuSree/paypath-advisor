@@ -1,0 +1,24 @@
+# Environment / secrets
+.env
+*.key
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.venv/
+venv/
+env/
+.ipynb_checkpoints/
+
+# Eval outputs (keep the harness, not the generated runs)
+eval/results*.csv
+eval/runs/
+
+# Caches
+.cache/
+*.faiss
+embeddings_cache/
+
+# OS
+.DS_Store
