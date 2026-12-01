@@ -1,0 +1,103 @@
+SOURCE: https://studentaid.gov/manage-loans/repayment/plans/income-driven
+TITLE: Income-Driven Repayment (IDR) Plans
+SNAPSHOT DATE: 2026-12-01
+NOTE: Reflects changes from the One Big Beautiful Bill Act (OBBBA).
+
+=== Income-Driven Repayment (IDR) Plans ===
+
+An income-driven repayment (IDR) plan bases your monthly student loan payment
+amount on your income and family size or number of dependents. For some people,
+payments on an IDR plan can be as low as $0 per month.
+
+FAST FACTS
+- Monthly payments in IDR are based on your income.
+- Each year, you must update your income and family size (this is called
+  recertifying your IDR plan).
+- Applying is faster if you consent to let Federal Student Aid obtain your federal
+  tax information directly from the IRS; this also enables automatic yearly
+  recertification.
+- By the end of the repayment period in an IDR plan, any remaining balance that you
+  have not paid off may be discharged.
+
+There are several income-driven repayment plans:
+- Repayment Assistance Plan (RAP)
+- Income-Based Repayment (IBR) Plan
+- Income-Contingent Repayment (ICR) Plan*
+- Pay As You Earn (PAYE) Repayment Plan*
+
+*Important: OBBBA eliminates the ICR and PAYE Plans in the future (no later than
+July 1, 2028). More information will be published when available.
+
+If you're seeking Public Service Loan Forgiveness (PSLF), you should repay your
+federal student loans under an IDR plan.
+
+=== Lower Monthly Payments ===
+
+Your monthly payment under an IDR plan is based on your income. Depending on your
+income and family size (or number of dependents), your payment could be as low as
+$0. Your required monthly payment may increase or decrease if your income or family
+size changes from year to year.
+- PAYE and IBR payments are capped.
+- ICR and RAP payments are NOT capped.
+
+=== IDR Repayment Period ===
+
+Under IDR, any remaining loan balance may be discharged after you've made the
+required number of qualifying monthly payments over the relevant repayment period
+(20, 25, or 30 years). The length depends on which plan you're on.
+
+COMPARE IDR PLANS (Monthly Payment Calculation / Repayment Period in years):
+- Repayment Assistance Plan (RAP): 1% to 10% of adjusted gross income divided by 12
+  months, minus $50 for each dependent. Repayment period: 30 years.
+- IBR Plan (first borrowed on/after July 1, 2014, and before July 1, 2026):
+  10% of discretionary income. Repayment period: 20 years.
+- IBR Plan (borrowed before July 1, 2014): 15% of discretionary income.
+  Repayment period: 25 years.
+- ICR Plan: 20% of discretionary income. Repayment period: 25 years.
+- PAYE Plan: 10% of discretionary income. Repayment period: 20 years.
+
+=== Eligibility ===
+
+Defaulted loans are not eligible for repayment under IDR plans.
+
+PAYE Plan income cap: To qualify, your monthly payment must be less than what you
+would pay under the Standard Repayment Plan with a 10-year repayment period.
+Generally you meet this if your federal student loan debt is higher than your
+annual discretionary income or represents a significant portion of annual income.
+
+PAYE new-borrower requirement: You must be a new borrower — no outstanding balance
+on a Direct Loan or FFEL Program loan when you received a Direct/FFEL loan on or
+after Oct. 1, 2007, and you must have received a disbursement of a Direct Loan on
+or after Oct. 1, 2011. You also must not have received any new loan (including a new
+consolidation loan) on or after July 1, 2026.
+
+Eligible loan types vary by plan (RAP, PAYE, IBR, ICR). In general Direct
+Subsidized/Unsubsidized Loans and Direct PLUS Loans to graduate/professional
+students are eligible across plans; Direct PLUS Loans made to parents are generally
+not eligible except under ICR if consolidated. Many FFEL and Perkins loans are
+"eligible if consolidated."
+
+=== Recertification (Update Income and Family Size Yearly) ===
+
+You must recertify your income and family size each year you're enrolled in an IDR
+plan, even if nothing changed. If you don't recertify by your deadline, your
+monthly payment won't be based on your income and family size, and it may increase.
+
+If you consented to let FSA access your tax information, recertification can happen
+automatically on your recertification date. You can also manually recertify if your
+income is now lower or your family size changed.
+
+=== Is an IDR plan right for me? ===
+
+IDR plans usually lower your federal student loan payments. However, making lower
+payments or extending your repayment period means you will likely pay more in
+interest over time — sometimes significantly more. Also, under current IRS rules,
+you might owe income tax on any amount discharged if you still have a remaining
+balance at the end of your repayment period.
+
+=== How to Apply ===
+
+You can apply for an IDR plan online or by paper form. Most people complete the
+online application in 10 minutes or less. If you have more than one servicer for the
+loans you want to repay under an IDR plan, you must submit a separate request to
+each servicer.

@@ -1,0 +1,89 @@
+SOURCE: https://studentaid.gov/manage-loans/forgiveness-cancellation/public-service
+TITLE: Public Service Loan Forgiveness (PSLF)
+SNAPSHOT DATE: 2026-12-01
+NOTE: Reflects changes from the One Big Beautiful Bill Act (OBBBA).
+
+=== Public Service Loan Forgiveness (PSLF) ===
+
+If you're employed by a government or not-for-profit organization, you might be
+eligible for PSLF. The PSLF Program forgives the remaining balance on your Direct
+Loans after you've made the equivalent of 120 qualifying monthly payments under an
+accepted repayment plan, while working full-time for an eligible employer.
+
+To be considered for PSLF, you submit a PSLF form (easiest via the PSLF Help Tool).
+Top tip: certify your employment every year and any time you change employers.
+
+=== Qualifying for PSLF ===
+To qualify you must:
+- be employed by a U.S. federal, state, local, or tribal government or a qualifying
+  not-for-profit organization (federal service includes U.S. military service);
+- work full-time for that agency or organization;
+- have Direct Loans (or consolidate other federal loans into a Direct Loan);
+- repay under an eligible repayment plan; and
+- make a total of 120 qualifying monthly payments (they need NOT be consecutive).
+
+=== Qualifying Employment ===
+It's about WHO you work for, not the job itself.
+ELIGIBLE employers:
+- U.S.-based government organizations at any level (federal, state, local, tribal),
+  including the U.S. military
+- 501(c)(3) tax-exempt not-for-profit organizations
+- Other not-for-profits devoting a majority of FTE employees to certain qualifying
+  public services
+- Full-time AmeriCorps or Peace Corps volunteer service also counts
+INELIGIBLE employers:
+- For-profit organizations (including for-profit contractors)
+- Labor unions
+- Partisan political organizations
+
+=== Full-time Employment ===
+Full-time = a weekly average of at least 30 hours for a qualifying employer (alone
+or combined across employers). Teachers under contracts of at least 8 months are
+deemed full-time for the year. Paid vacation/leave and FMLA leave count. Unpaid
+volunteer time does not count.
+
+=== Eligible Loans ===
+ELIGIBLE: Direct Subsidized, Direct Unsubsidized, Direct PLUS, Direct Consolidation
+Loans.
+INELIGIBLE: FFEL loans, Perkins loans, private loans (FFEL/Perkins may become
+eligible if consolidated into a Direct Consolidation Loan).
+Note: Direct PLUS Loans for parents and Direct Consolidation Loans that include a
+parent PLUS loan are ineligible for the Repayment Assistance Plan and can no longer
+qualify for PSLF even if previously eligible via IBR or ICR.
+
+Payment credits on consolidation loans: If you consolidated on or after Sept. 1,
+2024, qualifying payments on the Direct Loans included are credited to the
+consolidation loan using a WEIGHTED AVERAGE. Example: a borrower with 60 qualifying
+payments on a $30,000 Direct Loan who consolidates it with another $30,000 Direct
+Loan that has zero qualifying payments gets a new count of 30 payments on the
+consolidation loan.
+
+=== Qualifying Payments ===
+For borrowers with only loans disbursed before July 1, 2026, a qualifying payment
+is a full, on-time monthly payment made while working full-time for a qualifying
+employer, for the billed amount, on or before the due date, after Oct. 1, 2007,
+under a qualifying repayment plan (incl. Repayment Assistance Plan), or during an
+accepted deferment/forbearance under a qualifying plan other than RAP.
+For borrowers with any loan disbursed on or after July 1, 2026 enrolled in the
+Repayment Assistance Plan, only payments made on or before the due date in the full
+amount qualify.
+Payments under the Tiered Standard Plan do NOT qualify for PSLF.
+The 120 payments need not be consecutive; a period with a non-qualifying employer
+does not erase prior qualifying payment counts.
+
+=== Qualifying Repayment Plans ===
+Qualifying plans include all IDR plans (RAP, IBR, ICR, PAYE) and the 10-year
+Standard Repayment Plan. Note: under the 10-year Standard Plan the loan is generally
+paid in full by the time you reach 120 payments, so there may be no balance left to
+forgive — many borrowers switch to an IDR plan to benefit from PSLF.
+Plans that do NOT qualify for PSLF: Standard Repayment Plan for Direct Consolidation
+Loans, Graduated Repayment Plan, Extended Repayment Plan, Tiered Standard Plan.
+These non-qualifying plans (except the Tiered Standard Plan) may be eligible for
+Temporary Expanded PSLF (TEPSLF).
+
+=== PSLF Process ===
+Because 120 qualifying monthly payments are required, it takes at least 10 years to
+qualify. You must still be working for a qualifying employer when you submit your
+form for forgiveness. Submit the PSLF form annually or whenever you change
+employers. Once your cumulative total reaches 120 qualifying payments, ED confirms
+eligibility and works with your servicer to forgive the remaining balance.

@@ -1,0 +1,46 @@
+SOURCE: https://studentaid.gov/announcements-events/save-plan
+  (redirects to) https://studentaid.gov/announcements-events/idr-court-actions
+TITLE: IDR Plan Court Actions: Impact on Borrowers (SAVE Plan status)
+SNAPSHOT DATE: 2026-12-01
+PAGE LAST UPDATED (per site): Sept. 29, 2026
+
+=== SAVE Plan / IDR Court Actions ===
+
+FAST FACTS
+- Borrowers who have loans in forbearance because they enrolled in or applied for
+  the Saving on a Valuable Education (SAVE) Plan must select a NEW repayment plan.
+- Loan consolidation and IDR plan applications are available; servicers are
+  processing applications.
+- Eligible borrowers can apply for or recertify under the Income-Based Repayment
+  (IBR), Income-Contingent Repayment (ICR), and Pay As You Earn (PAYE) Plans.
+
+COURT ORDER
+On March 10, 2026, a federal court issued an order preventing the U.S. Department
+of Education (ED) from implementing the SAVE Plan and parts of other income-driven
+repayment (IDR) plans. The order affirms parts of the IBR, ICR, and PAYE Plans and
+preserves one provision of the July 10, 2023 IDR rule.
+
+WHAT THE COURT ACTION INVALIDATED (most of the July 2023 IDR rule), including:
+- Calculating a monthly payment using the SAVE Plan or REPAYE Plan formulas
+- Applying discharges or interest subsidies under the SAVE Plan
+- Applying a weighted average of payments on loans included in a consolidation loan
+- Allowing defaulted borrowers to access the IBR Plan
+
+ACTION REQUIRED: Borrowers whose loans are in forbearance because they enrolled in
+or applied for the SAVE Plan must select a new repayment plan and begin repaying.
+If they don't choose one, the servicer will move them to a different plan.
+
+AUTO PAY INTEREST REDUCTION
+- Standard auto-pay benefit: 0.25% interest rate reduction.
+- Starting July 1, 2026, the auto-pay reduction increased from 0.25% to 1% for
+  borrowers with Direct Loans disbursed on or after July 1, 2012. FFEL, HEAL, and
+  Perkins loans are not eligible for the additional reduction.
+- The additional (1%) reduction is a TEMPORARY benefit available through
+  June 30, 2028, as long as the borrower stays enrolled in auto pay and continues
+  repayment.
+- Borrowers not currently enrolled in auto pay had until 11:59 p.m. ET on
+  Dec. 31, 2026 to enroll through their servicer.
+
+This page addresses Q&A on forgiveness processing under IBR/ICR/PAYE, discharge
+criteria, taxation of discharged amounts, PSLF buyback, IDR payment counters, and
+interactions with the One Big Beautiful Bill Act (OBBBA).

@@ -1,0 +1,63 @@
+SOURCE: https://studentaid.gov/manage-loans/repayment/plans
+TITLE: Federal Student Loan Repayment Plans (overview)
+SNAPSHOT DATE: 2026-12-01
+NOTE: Reflects changes from the One Big Beautiful Bill Act (OBBBA).
+
+=== Federal Student Loan Repayment Plans ===
+
+You can pick plans that base your monthly payment on your income (IDR) or fixed
+plans that give a set monthly payment over a set period.
+
+FAST FACTS
+- If you don't pick a plan and your loan was disbursed on or after July 1, 2026,
+  your servicer places you on the Tiered Standard Plan (a 10-year fixed plan),
+  which might mean a higher monthly payment.
+- The lower your income — or the larger your family size — the less you'll pay each
+  month under an income-based plan.
+
+=== Fixed Payment Repayment Plans ===
+These base your monthly payment on how much you owe, your interest rate, and a fixed
+repayment period.
+
+- STANDARD PLAN: Eligible for Direct Subsidized/Unsubsidized, Stafford, all PLUS
+  (Direct or FFEL), and all Consolidation Loans. Payments are a fixed amount that
+  pays loans off within 10 years (10 to 30 years for Consolidation Loans).
+- TIERED STANDARD PLAN: All Direct Loans. Fixed amount that pays off within
+  10-25 years depending on amount borrowed. This is the default plan if you don't
+  choose one (for loans disbursed on/after July 1, 2026).
+- GRADUATED PLAN: Same loan eligibility as Standard. Payments start lower and
+  increase, usually every two years; designed to pay off within 10 years (10 to 30
+  for Consolidation Loans).
+- EXTENDED PLAN: Requires more than $30,000 in outstanding Direct Loans (or more
+  than $30,000 in FFEL loans). Payments can be fixed or graduated and pay off within
+  25 years.
+
+=== Income-Driven Repayment (IDR) Plans ===
+IDR plans base your monthly payment on your income and family size. After a certain
+number of qualifying payments, any remaining balance can be discharged. You must
+recertify income and family size each year (even if unchanged).
+
+OBBBA note: The ICR and PAYE plans are being eliminated entirely in the future.
+Once you receive a first disbursement on a loan on or after July 1, 2026, you lose
+eligibility for the IBR, ICR, and PAYE plans; such loans have access to the
+Repayment Assistance Plan (RAP).
+
+- RAP (Repayment Assistance Plan): Eligible loans include Direct Subsidized,
+  Direct Unsubsidized, Direct PLUS for graduate/professional students, and Direct
+  Consolidation Loans that don't include a parent PLUS loan. Payment = a percentage
+  of annual income (usually AGI) divided by 12; varies by number of dependents and
+  filing status.
+- IBR Plan: Payment is either 10% or 15% of discretionary income (depending on when
+  you first borrowed), but never more than the 10-year Standard payment. Must not
+  have received any new loan on or after July 1, 2026.
+- ICR Plan: Payment is the lesser of 20% of discretionary income OR what you'd pay
+  on a fixed 12-year plan adjusted to income. Must not have received a new loan on
+  or after July 1, 2026.
+- PAYE Plan: Payment is 10% of discretionary income, never more than the 10-year
+  Standard payment. Must be a new borrower on/after Oct. 1, 2007 with a Direct Loan
+  disbursement on/after Oct. 1, 2011, and no new loan on/after July 1, 2026.
+
+=== Consolidation ===
+Multiple federal loans can be combined into a single Direct Consolidation Loan
+(one monthly payment, possibly access to more repayment plans). There can be
+tradeoffs, so review advantages and disadvantages before consolidating.
