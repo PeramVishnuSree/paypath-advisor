@@ -27,6 +27,11 @@ def calculate_loan(
         dict with monthly_payment, total_paid, total_interest, and the echoed inputs,
         all dollar values rounded to cents.
     """
+    # LLMs often pass numbers as strings (e.g. "27000"); coerce before math.
+    principal = float(principal)
+    annual_rate_pct = float(annual_rate_pct)
+    years = float(years)
+
     if principal <= 0:
         raise ValueError("principal must be greater than 0")
     if years <= 0:

@@ -72,9 +72,12 @@ class OpenAICompatibleAdapter(LLMAdapter):
                                    model_key=self.model_key)
 
             # Append the assistant message (with its tool calls) then each result.
+            # content must be a string, not None: Ollama's chat template mishandles
+            # a null-content assistant turn and the model then hallucinates a tool
+            # error on the next turn.
             messages.append({
                 "role": "assistant",
-                "content": msg.content,
+                "content": msg.content or "",
                 "tool_calls": [tc.model_dump() for tc in msg.tool_calls],
             })
             for tc in msg.tool_calls:

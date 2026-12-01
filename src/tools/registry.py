@@ -66,6 +66,11 @@ class ToolRegistry:
             result = spec.fn(**arguments)
         except Exception as exc:  # surface tool errors to the model as data
             return json.dumps({"error": str(exc)})
+        # A tool may return a pre-formatted plain-text string (easier for small
+        # models to consume); pass it through un-escaped. Structured results are
+        # JSON-encoded.
+        if isinstance(result, str):
+            return result
         return json.dumps(result, default=str)
 
 

@@ -14,6 +14,7 @@ from __future__ import annotations
 
 import glob
 import os
+import re
 from dataclasses import dataclass
 
 from src import config
@@ -95,19 +96,63 @@ class PolicyRetriever:
 # Module-level singleton so the index is built once per process.
 _retriever: PolicyRetriever | None = None
 
+# Cap the characters returned per passage. A large tool result (several long
+# passages of raw JSON) overwhelms smaller models' tool-calling — they hallucinate
+# an error or emit a malformed follow-up. Trimming keeps the payload small while
+# preserving the source filename for citation. Tunable as a retrieval setting.
+MAX_PASSAGE_CHARS = 700
 
-def search_policy_docs(query: str, top_k: int = 3) -> dict:
-    """Tool entry point: retrieve relevant federal policy passages for a query."""
+
+def search_policy_docs(query: str, top_k: int = 2) -> str:
+    """Tool entry point: retrieve relevant federal policy passages for a query.
+
+    Returns a clean, pre-formatted PLAIN-TEXT block rather than nested JSON. Small
+    models (e.g. Llama-3.1-8B) reliably choke on a JSON tool result full of escaped
+    newlines, quotes, and URLs — they hallucinate a tool error and re-issue the
+    call. A readable string with labelled source lines avoids that failure mode
+    while still giving the model the citation (source filename) for each passage.
+    """
+    # LLMs frequently pass numeric arguments as strings (e.g. "2"); coerce so the
+    # downstream list slice doesn't fail with "slice indices must be integers".
+    try:
+        top_k = int(top_k)
+    except (TypeError, ValueError):
+        top_k = 2
     global _retriever
     if _retriever is None:
         _retriever = PolicyRetriever()
     hits = _retriever.search(query, top_k=top_k)
     if not hits:
-        return {
-            "found": False,
-            "note": "No matching policy passages. The corpus may not cover this topic.",
-        }
-    return {"found": True, "passages": hits}
+        return (
+            "No matching policy passages were found. The information may not be "
+            "covered in the document set."
+        )
+    blocks = []
+    for i, h in enumerate(hits, 1):
+        text = _clean_passage(h["text"])
+        if len(text) > MAX_PASSAGE_CHARS:
+            text = text[:MAX_PASSAGE_CHARS].rstrip() + "..."
+        blocks.append(f"[Passage {i}] (source: {h['source']}) {text}")
+    return "  ".join(blocks)
+
+
+# Metadata/header line prefixes that live at the top of each corpus file. They are
+# useful for humans but pollute the text handed to the model; we keep the filename
+# (passed separately as the citation) and drop these.
+_HEADER_PREFIXES = ("SOURCE:", "TITLE:", "SNAPSHOT DATE:", "NOTE:", "PURPOSE:",
+                    "PAGE LAST UPDATED", "===")
+
+
+def _clean_passage(text: str) -> str:
+    """Strip metadata-header lines and collapse to single-line prose.
+
+    Multi-line results with a URL/metadata header reliably break small models'
+    tool-result handling (they hallucinate a tool error). A clean single line of
+    prose is consumed reliably.
+    """
+    kept = [ln for ln in text.splitlines()
+            if ln.strip() and not ln.strip().startswith(_HEADER_PREFIXES)]
+    return re.sub(r"\s+", " ", " ".join(kept)).strip()
 
 
 RETRIEVER_TOOL_SCHEMA = {
@@ -129,7 +174,7 @@ RETRIEVER_TOOL_SCHEMA = {
             },
             "top_k": {
                 "type": "integer",
-                "description": "How many passages to retrieve (default 3)",
+                "description": "How many passages to retrieve (default 2)",
             },
         },
         "required": ["query"],
