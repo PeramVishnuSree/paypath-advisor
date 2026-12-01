@@ -41,44 +41,35 @@ class ModelConfig:
     temperature: float = 0.0      # deterministic by default, for reproducible eval
 
 
-# The comparison matrix. Add/remove entries as access allows.
+# ---------------------------------------------------------------------------
+# LOCAL-ONLY MODE (current phase)
+# Only local Ollama models are enabled. Anthropic/OpenAI are intentionally left
+# out of the comparison for now. To try a different local model, change this ONE
+# line and re-pull it with `ollama pull <name>`:
+#   - "llama3.1:8b"  reliable tool-calling, ~4.7GB  (good starting point)
+#   - "llama3.2:3b"  smaller/faster, weaker tool-calling (the harder-mode test)
+#   - "qwen2.5:7b"   strong tool-calling for its size
+LOCAL_MODEL = "llama3.1:8b"
+
+# We start with ONE model and compare it against itself with grounding ON vs OFF.
+# That is a valid, fully-local two-configuration comparison (the "config axis").
+# Later you can add a second model here for the model-size axis.
 CONFIGS: dict[str, ModelConfig] = {
-    # ---- Model axis: frontier vs small open (grounding ON for all) ----
-    "claude-sonnet": ModelConfig(
-        key="claude-sonnet",
-        label="Claude Sonnet (grounded)",
-        provider="anthropic",
-        model_id="claude-sonnet-5",
-    ),
-    "gpt-4o": ModelConfig(
-        key="gpt-4o",
-        label="GPT-4o (grounded)",
-        provider="openai",
-        model_id="gpt-4o",
-    ),
-    "llama-8b": ModelConfig(
-        key="llama-8b",
-        label="Llama-3.1-8B local (grounded)",
+    "local-grounded": ModelConfig(
+        key="local-grounded",
+        label=f"{LOCAL_MODEL} (grounded: tools + retrieval)",
         provider="ollama",
-        model_id="llama3.1:8b",
+        model_id=LOCAL_MODEL,
     ),
-    # Backup small model if local Llama tool-calling is unreliable.
-    "gpt-4o-mini": ModelConfig(
-        key="gpt-4o-mini",
-        label="GPT-4o-mini (grounded)",
-        provider="openai",
-        model_id="gpt-4o-mini",
-    ),
-    # ---- Config axis: same frontier model, grounding OFF ----
-    "claude-sonnet-nogrounding": ModelConfig(
-        key="claude-sonnet-nogrounding",
-        label="Claude Sonnet (NO grounding)",
-        provider="anthropic",
-        model_id="claude-sonnet-5",
+    "local-nogrounding": ModelConfig(
+        key="local-nogrounding",
+        label=f"{LOCAL_MODEL} (NO grounding)",
+        provider="ollama",
+        model_id=LOCAL_MODEL,
         use_tools=False,
         use_retrieval=False,
     ),
 }
 
-# Default pairs the eval harness runs if none are specified on the CLI.
-DEFAULT_EVAL_CONFIGS = ["claude-sonnet", "claude-sonnet-nogrounding", "gpt-4o-mini"]
+# Default pair the eval harness runs if none are specified on the CLI.
+DEFAULT_EVAL_CONFIGS = ["local-grounded", "local-nogrounding"]
