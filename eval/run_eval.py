@@ -45,7 +45,7 @@ def tools_match(expected: list[str], actual: list[str]) -> str:
     return "miss"
 
 
-def main(config_keys: list[str]) -> None:
+def main(config_keys: list[str], out_path: str = RESULTS_PATH) -> None:
     queries = load_queries()
     agents = {k: get_agent(k) for k in config_keys}
 
@@ -68,7 +68,7 @@ def main(config_keys: list[str]) -> None:
         rows.append(row)
 
     fieldnames = list(rows[0].keys()) if rows else []
-    with open(RESULTS_PATH, "w", newline="", encoding="utf-8") as fh:
+    with open(out_path, "w", newline="", encoding="utf-8") as fh:
         writer = csv.DictWriter(fh, fieldnames=fieldnames)
         writer.writeheader()
         writer.writerows(rows)
@@ -79,12 +79,23 @@ def main(config_keys: list[str]) -> None:
         matches = sum(1 for r in rows if r[f"{key}__routing"] == "match")
         print(f"  {key:28s} {matches}/{len(rows)} match "
               f"({100*matches/len(rows):.0f}%)")
-    print(f"\nWrote {RESULTS_PATH} — fill in the *__success columns to grade answers.")
+    print(f"\nWrote {out_path} — fill in the *__success columns to grade answers.")
 
 
 if __name__ == "__main__":
-    keys = sys.argv[1:] or config.DEFAULT_EVAL_CONFIGS
+    args = sys.argv[1:]
+    out_path = RESULTS_PATH
+    keys = []
+    for a in args:
+        if a.startswith("--out="):
+            val = a.split("=", 1)[1]
+            # Bare filename -> write into the eval/ dir; a path -> use as given.
+            out_path = os.path.join(os.path.dirname(__file__), val) \
+                if os.sep not in val and "/" not in val else val
+        else:
+            keys.append(a)
+    keys = keys or config.DEFAULT_EVAL_CONFIGS
     unknown = [k for k in keys if k not in config.CONFIGS]
     if unknown:
         sys.exit(f"Unknown config(s): {unknown}. Available: {list(config.CONFIGS)}")
-    main(keys)
+    main(keys, out_path)

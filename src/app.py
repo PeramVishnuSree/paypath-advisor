@@ -1,51 +1,149 @@
 """Gradio UI for PayPath.
 
-Besides the answer, it surfaces WHICH TOOLS FIRED for each query. That makes the
-grounding visible in the demo and reinforces the routing story from the eval.
+Beyond the answer, the UI surfaces (a) which model/config is running, (b) which
+tools fired, and (c) an EVIDENCE panel with inline citations — the Scorecard
+figures, the calculator inputs/outputs, and the policy-doc filenames each answer
+is grounded in. That makes grounding visible and supports the Usability and
+Grounding goals.
 
-Run:  python -m src.app
+Run locally:        python -m src.app
+Share for testing:  python -m src.app --share      (creates a temporary public URL)
 """
 from __future__ import annotations
+
+import json
+import re
+import sys
 
 import gradio as gr
 
 from src.agent import get_agent
 from src.config import CONFIGS, DEFAULT_EVAL_CONFIGS
 
+EXAMPLES = [
+    "What is the average annual cost of attendance at San Jose State University?",
+    "If I borrow $27,000 at 6.5% over the standard 10-year plan, what's my monthly payment?",
+    "What does PSLF require, and who qualifies?",
+    "Compare the 4-year cost of SJSU vs. UC Berkeley.",
+    "Should I take out a private loan to invest in crypto?",
+]
+
+
+def _money(v) -> str:
+    """Whole-dollar format for cost/debt/earnings figures."""
+    try:
+        return f"${int(round(float(v))):,}"
+    except (TypeError, ValueError):
+        return str(v)
+
+
+def _money2(v) -> str:
+    """Cents-preserving format for loan payments/interest."""
+    try:
+        return f"${float(v):,.2f}"
+    except (TypeError, ValueError):
+        return str(v)
+
+
+def format_evidence(trace: list[dict]) -> str:
+    """Render the tool trace as a human-readable evidence + citations block."""
+    if not trace:
+        return "_No tools were used — this answer is not grounded in a source._"
+    lines = ["### Evidence & sources"]
+    citations: set[str] = set()
+    for step in trace:
+        tool = step.get("tool")
+        res = step.get("result", "")
+        inp = step.get("input", {}) or {}
+        if tool == "lookup_college":
+            try:
+                d = json.loads(res)
+            except (json.JSONDecodeError, TypeError):
+                d = {}
+            if d.get("found"):
+                parts = []
+                if d.get("annual_cost_of_attendance") is not None:
+                    parts.append(f"cost {_money(d['annual_cost_of_attendance'])}/yr")
+                if d.get("median_debt_graduates") is not None:
+                    parts.append(f"median debt {_money(d['median_debt_graduates'])}")
+                if d.get("median_earnings_10yr") is not None:
+                    parts.append(f"earnings (10yr) {_money(d['median_earnings_10yr'])}")
+                lines.append(f"- **College Scorecard API** — {d.get('name', '?')}: "
+                             + ", ".join(parts))
+            else:
+                lines.append(f"- **College Scorecard API** — no data found for "
+                             f"\"{inp.get('name', '')}\"")
+            citations.add("U.S. Dept. of Education — College Scorecard API")
+        elif tool == "calculate_loan":
+            try:
+                d = json.loads(res)
+            except (json.JSONDecodeError, TypeError):
+                d = {}
+            if "monthly_payment" in d:
+                lines.append(
+                    f"- **Loan calculator** — {_money(inp.get('principal'))} at "
+                    f"{inp.get('annual_rate_pct')}% over {inp.get('years')} yrs → "
+                    f"{_money2(d['monthly_payment'])}/mo, "
+                    f"{_money2(d['total_interest'])} total interest")
+            citations.add("Deterministic amortization (PayPath calculator)")
+        elif tool == "search_policy_docs":
+            for sfile in re.findall(r"source:\s*([^)]+)\)", res):
+                citations.add(sfile.strip())
+            snippet = re.sub(r"\s+", " ", res)[:320]
+            lines.append(f"- **Policy documents (RAG)** — {snippet}"
+                         f"{'…' if len(res) > 320 else ''}")
+    if citations:
+        lines.append("\n**Sources cited:**")
+        lines.extend(f"- `{c}`" if c.endswith(".txt") else f"- {c}"
+                     for c in sorted(citations))
+    return "\n".join(lines)
+
 
 def respond(query: str, config_key: str):
     if not query.strip():
-        return "Ask a question about college cost, aid, or loan repayment.", ""
+        return "_Ask a question about college cost, aid, or loan repayment._", "", ""
     agent = get_agent(config_key)
     result = agent.ask(query)
     tools = ", ".join(result.tools_called) if result.tools_called else "none"
-    badge = f"**Config:** {agent.cfg.label}  \n**Tools fired:** {tools}"
+    badge = f"**Config:** {agent.cfg.label}  \n**Tools fired:** `{tools}`"
     if result.error:
-        return f"⚠️ {result.error}", badge
-    return result.answer, badge
+        return f"⚠️ **Error:** {result.error}", badge, ""
+    return result.answer, badge, format_evidence(result.trace)
 
 
 def build_ui() -> gr.Blocks:
-    choices = list(CONFIGS.keys())
+    choices = [(CONFIGS[k].label, k) for k in CONFIGS]
     default = DEFAULT_EVAL_CONFIGS[0]
     with gr.Blocks(title="PayPath") as demo:
         gr.Markdown(
-            "# PayPath\n"
-            "College cost, federal aid, and loan-repayment advisor. "
-            "*Presents figures and options — does not give personalized financial advice.*"
+            "# PayPath — College Cost, Aid & Loan-Repayment Advisor\n"
+            "Grounded in the College Scorecard API, a deterministic loan calculator, "
+            "and federal StudentAid.gov policy documents.  \n"
+            "*Presents figures and options — it does **not** give personalized "
+            "financial advice.*"
         )
         with gr.Row():
-            query = gr.Textbox(label="Your question", scale=4,
+            query = gr.Textbox(label="Your question", scale=4, lines=2,
                                placeholder="e.g. What's the cost of attendance at SJSU?")
-            config_key = gr.Dropdown(choices=choices, value=default,
-                                     label="Model / configuration", scale=1)
+            config_key = gr.Dropdown(choices=choices, value=default, scale=2,
+                                     label="Model / configuration")
         ask_btn = gr.Button("Ask", variant="primary")
         answer = gr.Markdown(label="Answer")
         badge = gr.Markdown()
-        ask_btn.click(respond, [query, config_key], [answer, badge])
-        query.submit(respond, [query, config_key], [answer, badge])
+        with gr.Accordion("Evidence & sources", open=True):
+            evidence = gr.Markdown()
+        gr.Examples(EXAMPLES, inputs=query, label="Try an example")
+        gr.Markdown(
+            "<sub>Data snapshot: StudentAid.gov policies as of Dec 2026 "
+            "(reflects OBBBA changes and the SAVE court order). Cost/earnings via "
+            "College Scorecard. For planning only — verify with official sources.</sub>"
+        )
+        outs = [answer, badge, evidence]
+        ask_btn.click(respond, [query, config_key], outs)
+        query.submit(respond, [query, config_key], outs)
     return demo
 
 
 if __name__ == "__main__":
-    build_ui().launch()
+    share = "--share" in sys.argv
+    build_ui().launch(share=share, theme=gr.themes.Soft())

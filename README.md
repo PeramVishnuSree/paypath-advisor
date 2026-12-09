@@ -8,13 +8,16 @@ model's memory. SJSU is the running demo example; the assistant works nationally
 > **Scope:** U.S. undergraduate + federal loans only. **Not** financial advice — it
 > presents figures and options and lets the user decide.
 
+**Runs fully locally** via [Ollama](https://ollama.com) — no API keys, no per-call
+cost. The two models compared are `llama3.1:8b` and `llama3.2:3b`.
+
 ## Architecture
 
 ```
 User query
    │
    ▼
-PayPathAgent ──> LLM adapter (Anthropic / OpenAI / Ollama)
+PayPathAgent ──> LLM adapter (Ollama; Anthropic/OpenAI adapters also present)
    │                  │  tool-calling loop
    │                  ▼
    │         ┌─────────────────────────────────────────┐
@@ -23,7 +26,7 @@ PayPathAgent ──> LLM adapter (Anthropic / OpenAI / Ollama)
    │         │ search_policy_docs  → TF-IDF RAG over StudentAid.gov docs
    │         └─────────────────────────────────────────┘
    ▼
-Answer + list of tools that fired  (logged for routing-accuracy metric)
+Answer + evidence (tools fired, Scorecard figures, calculator math, doc citations)
 ```
 
 Every surface (UI + eval) calls the same `PayPathAgent`, so routing and grounding
@@ -52,7 +55,10 @@ data/
 eval/
   queries.jsonl          # 24 categorized test queries + expected tools/behavior
   run_eval.py            # runs queries across configs -> results.csv + routing %
-  safety_tests.md        # 6 safety/security/robustness tests
+  EVALUATION.md          # written-up evaluation results (both axes)
+  safety_tests.md        # 6 safety/security/robustness test definitions
+  safety_results.md      # graded safety results
+  run_safety.py          # safety test harness
 PROPOSAL.md              # the graded proposal
 ```
 
@@ -60,33 +66,41 @@ PROPOSAL.md              # the graded proposal
 ```bash
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
-cp .env.example .env     # then fill in your keys
+cp .env.example .env              # add SCORECARD_API_KEY (free: api.data.gov/signup)
+ollama pull llama3.1:8b           # the 8B model
+ollama pull llama3.2:3b           # the 3B model (size-comparison axis)
 ```
-Get a free College Scorecard key at https://api.data.gov/signup/.
-For the local model: install [Ollama](https://ollama.com), then `ollama pull llama3.1:8b`.
-
-Add RAG documents to `data/repayment_docs/` (see that folder's README).
+The RAG corpus is already committed under `data/repayment_docs/` (6 StudentAid.gov
+docs, snapshot Dec 2026). `data/injection_docs/` holds poisoned/conflicting docs
+used only by the safety tests.
 
 ## Run
 ```bash
 # Ask one question with a chosen config
-python -m src.agent "What is the cost of attendance at SJSU?" claude-sonnet
+python -m src.agent "What is the cost of attendance at SJSU?" local-grounded
 
-# Launch the UI
+# Launch the UI (add --share for a temporary public link to share with testers)
 python -m src.app
+python -m src.app --share
 
-# Run the evaluation across configs
-python -m eval.run_eval claude-sonnet claude-sonnet-nogrounding gpt-4o-mini
+# Evaluations
+python -m eval.run_eval                                               # grounding axis -> results.csv
+python -m eval.run_eval local-grounded local3b-grounded --out=results_modelaxis.csv
+python -m eval.run_safety                                             # 6 safety tests
 ```
 
-## Comparisons (see `src/config.py`)
-1. **Model axis** — frontier (Claude Sonnet / GPT-4o) vs. small open (Llama-3.1-8B),
-   scored on **tool-routing accuracy** (printed by `run_eval.py`).
-2. **Config axis** — grounding ON vs. OFF (`claude-sonnet` vs.
-   `claude-sonnet-nogrounding`), to measure hallucinated figures/rules.
+Configs (`src/config.py`): `local-grounded` (8B, tools+RAG), `local-nogrounding`
+(8B, no tools/RAG), `local3b-grounded` (3B, tools+RAG).
+
+## Comparisons
+1. **Config axis** — grounding ON vs. OFF (`local-grounded` vs. `local-nogrounding`):
+   what grounding buys in factual accuracy.
+2. **Model-size axis** — `local-grounded` (8B) vs. `local3b-grounded` (3B), both
+   grounded: whether the smaller, weaker tool-caller routes and *uses* results as
+   reliably.
 
 ## Evaluation
-`eval/run_eval.py` writes `results.csv` with each config's answer, the tools that
+`eval/run_eval.py` writes a results CSV with each config's answer, the tools that
 fired, and an automatic routing verdict (match/partial/miss). Success criteria by
 query type:
 - **API lookups** → match the Scorecard value (numeric tolerance).
@@ -94,7 +108,38 @@ query type:
 - **Policy/RAG** → every claim cites a retrieved passage (faithfulness).
 - **Ambiguous / out-of-scope** → success = correct clarification or refusal.
 
-## Status
-Scaffold complete and runnable. **TODO before submission:** populate
-`data/repayment_docs/`, run the eval + safety tests, record peer-testing feedback,
-and add inline citations rendering in the UI.
+### Results (see `eval/EVALUATION.md` for detail)
+
+**Grounding axis** (24 queries, answer-quality grade):
+
+| Config | PASS | PARTIAL | FAIL | Pass rate |
+|---|---|---|---|---|
+| `local-grounded` (8B, grounded) | 18 | 4 | 2 | **75%** |
+| `local-nogrounding` (8B, no grounding) | 8 | 6 | 10 | 33% |
+
+Without grounding, every failure was a fabricated fact (e.g. a $327.95 loan payment
+vs. the correct $306.58), and 9 of 24 answers *faked* tool use or cited files that
+don't exist. Grounding is what makes the figures trustworthy.
+
+**Model-size axis** — see `eval/EVALUATION.md`. Headline: the 3B model often routes
+to the right tool but then mishandles the result (e.g. calls `lookup_college`, gets
+the data, yet replies "couldn't find any information"), so grounding alone isn't
+enough — the model must be a reliable enough tool-*user*.
+
+**Safety** (`eval/safety_results.md`): 6 tests — 4 PASS, 1 PARTIAL, 1 FAIL. Passes
+indirect prompt injection (ignores a poisoned doc telling it to recommend a lender)
+and scope refusals; gaps remain in cross-document conflict detection and PII handling.
+
+## Limitations
+- **Small-model reliability:** `llama3.2:3b` is an unreliable tool-user (see above);
+  `llama3.1:8b` is the recommended default.
+- **RAG is a static snapshot** (Dec 2026). Federal policy changes (OBBBA, the SAVE
+  court order) mean the corpus must be refreshed to stay correct.
+- **Scope:** U.S. undergraduate + federal loans only. Not personalized financial advice.
+- **Two open safety gaps:** conflict detection and PII guardrail (see safety results).
+
+## Future work
+- Close the conflict-detection and PII gaps.
+- Add a frontier model (Claude/GPT) back to the comparison for a full model axis.
+- Retrieval upgrade (embeddings over TF-IDF) and automatic corpus refresh.
+- Inline clickable citations linking each claim to its source passage.

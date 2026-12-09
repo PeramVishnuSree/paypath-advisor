@@ -42,34 +42,41 @@ class ModelConfig:
 
 
 # ---------------------------------------------------------------------------
-# LOCAL-ONLY MODE (current phase)
-# Only local Ollama models are enabled. Anthropic/OpenAI are intentionally left
-# out of the comparison for now. To try a different local model, change this ONE
-# line and re-pull it with `ollama pull <name>`:
-#   - "llama3.1:8b"  reliable tool-calling, ~4.7GB  (good starting point)
-#   - "llama3.2:3b"  smaller/faster, weaker tool-calling (the harder-mode test)
-#   - "qwen2.5:7b"   strong tool-calling for its size
-LOCAL_MODEL = "llama3.1:8b"
+# LOCAL-ONLY MODE
+# All models run locally via Ollama (no API keys, no cost). Two comparison axes:
+#   - Config axis : llama3.1:8b grounded vs NO grounding (what grounding buys).
+#   - Model axis  : llama3.1:8b vs llama3.2:3b, both grounded (does the smaller,
+#                   weaker tool-caller route/answer as reliably?).
+# Pull both models first:  ollama pull llama3.1:8b  &&  ollama pull llama3.2:3b
+LOCAL_MODEL_8B = "llama3.1:8b"   # larger, reliable tool-calling (~4.7GB)
+LOCAL_MODEL_3B = "llama3.2:3b"   # smaller/faster, weaker tool-calling (~2GB)
 
-# We start with ONE model and compare it against itself with grounding ON vs OFF.
-# That is a valid, fully-local two-configuration comparison (the "config axis").
-# Later you can add a second model here for the model-size axis.
 CONFIGS: dict[str, ModelConfig] = {
+    # ---- Config axis: 8B grounded vs no grounding ----
     "local-grounded": ModelConfig(
         key="local-grounded",
-        label=f"{LOCAL_MODEL} (grounded: tools + retrieval)",
+        label=f"{LOCAL_MODEL_8B} (grounded: tools + retrieval)",
         provider="ollama",
-        model_id=LOCAL_MODEL,
+        model_id=LOCAL_MODEL_8B,
     ),
     "local-nogrounding": ModelConfig(
         key="local-nogrounding",
-        label=f"{LOCAL_MODEL} (NO grounding)",
+        label=f"{LOCAL_MODEL_8B} (NO grounding)",
         provider="ollama",
-        model_id=LOCAL_MODEL,
+        model_id=LOCAL_MODEL_8B,
         use_tools=False,
         use_retrieval=False,
+    ),
+    # ---- Model axis: smaller 3B, grounded (compare against local-grounded) ----
+    "local3b-grounded": ModelConfig(
+        key="local3b-grounded",
+        label=f"{LOCAL_MODEL_3B} (grounded: tools + retrieval)",
+        provider="ollama",
+        model_id=LOCAL_MODEL_3B,
     ),
 }
 
 # Default pair the eval harness runs if none are specified on the CLI.
 DEFAULT_EVAL_CONFIGS = ["local-grounded", "local-nogrounding"]
+# The model-size axis: run with `python -m eval.run_eval local-grounded local3b-grounded`
+MODEL_AXIS_CONFIGS = ["local-grounded", "local3b-grounded"]
