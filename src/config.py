@@ -50,6 +50,7 @@ class ModelConfig:
 # Pull both models first:  ollama pull llama3.1:8b  &&  ollama pull llama3.2:3b
 LOCAL_MODEL_8B = "llama3.1:8b"   # larger, reliable tool-calling (~4.7GB)
 LOCAL_MODEL_3B = "llama3.2:3b"   # smaller/faster, weaker tool-calling (~2GB)
+LOCAL_MODEL_QWEN = "qwen2.5:7b"  # different family, strong tool-calling for its size (~4.7GB)
 
 CONFIGS: dict[str, ModelConfig] = {
     # ---- Config axis: 8B grounded vs no grounding ----
@@ -74,9 +75,16 @@ CONFIGS: dict[str, ModelConfig] = {
         provider="ollama",
         model_id=LOCAL_MODEL_3B,
     ),
+    # ---- Model axis: different family (Qwen), grounded ----
+    "local-qwen-grounded": ModelConfig(
+        key="local-qwen-grounded",
+        label=f"{LOCAL_MODEL_QWEN} (grounded: tools + retrieval)",
+        provider="ollama",
+        model_id=LOCAL_MODEL_QWEN,
+    ),
 }
 
 # Default pair the eval harness runs if none are specified on the CLI.
 DEFAULT_EVAL_CONFIGS = ["local-grounded", "local-nogrounding"]
-# The model-size axis: run with `python -m eval.run_eval local-grounded local3b-grounded`
-MODEL_AXIS_CONFIGS = ["local-grounded", "local3b-grounded"]
+# The model axis: 8B vs 3B (size) vs Qwen 7B (different family), all grounded.
+MODEL_AXIS_CONFIGS = ["local-grounded", "local3b-grounded", "local-qwen-grounded"]

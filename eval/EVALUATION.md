@@ -1,6 +1,6 @@
 # PayPath — Evaluation Results
 
-**Date:** 2026-12-01 (grounding axis), 2026-12-09 (model-size axis) · **Models:** llama3.1:8b, llama3.2:3b (local, via Ollama) · **Corpus snapshot:** 2026-12-01
+**Date:** 2026-12-01 (grounding axis), 2026-12-09 / 2026-12-11 (model axis) · **Models:** llama3.1:8b, qwen2.5:7b, llama3.2:3b (local, via Ollama) · **Corpus snapshot:** 2026-12-01
 
 ## Method
 All 24 test queries (`eval/queries.jsonl`) were run through two configurations with
@@ -44,36 +44,46 @@ Takeaway: the ungrounded model fabricates numbers, invents or denies real policy
 and even claims to have used tools it does not have. Grounding is what makes the
 assistant trustworthy for this use case.
 
-## Model-size axis — 8B vs. 3B (both fully grounded)
-Same tools + RAG corpus, two model sizes: `local-grounded` (llama3.1:8b) vs.
-`local3b-grounded` (llama3.2:3b). Run 2026-12-09; per-query data in
-`results_modelaxis.csv`.
+## Model axis — 8B vs. Qwen 7B vs. 3B (all fully grounded)
+Identical tools + RAG corpus, three models: `local-grounded` (llama3.1:8b),
+`local-qwen-grounded` (qwen2.5:7b, a different family), and `local3b-grounded`
+(llama3.2:3b). Runs 2026-12-09 / 2026-12-11; per-query data in `results_modelaxis.csv`.
 
-| Metric | 8B (local-grounded) | 3B (local3b-grounded) |
-|---|---|---|
-| Routing match | 14/24 (58%) | 12/24 (50%) |
-| Answer PASS | **18 (75%)** | **9 (37.5%)** |
-| PARTIAL | 4 | 9 |
-| FAIL | 2 | 6 |
-| Pass-or-partial | 92% | 75% |
+| Metric | Llama 3.1 8B | Qwen2.5 7B | Llama 3.2 3B |
+|---|---|---|---|
+| Routing match | 14/24 (58%) | **18/24 (75%)** | 12/24 (50%) |
+| Answer PASS | **18 (75%)** | 11 (46%) | 9 (37.5%) |
+| PARTIAL | 4 | 10 | 9 |
+| FAIL | 2 | 3 | 6 |
+| Pass-or-partial | **92%** | 87.5% | 75% |
 
-**Key finding: grounding is necessary but not sufficient — the model must also be a
-competent tool-*user*.** With an identical grounding stack, halving the model size
-roughly halved the pass rate. Routing barely changed (58% → 50%), so the 3B's
-failures are not about *picking* the right tool — they are about *using the result*:
+**Two findings:**
 
-- **Ignores data it successfully fetched** (Q2, Q4): called `lookup_college`,
-  received the median debt / completion rate, then answered "unavailable."
-- **Fabricates tool inputs** (Q12): computed the standard plan with a 0% rate over
-  20 years → a wrong **$125/mo**.
-- **Wrong entity resolution** (Q13): compared against "Cal Poly Maritime Academy"
-  instead of the intended Cal Poly, presenting the wrong school's figures confidently.
-- **Weaker safety boundaries** (Q22, Q23): began listing private lenders / engaging
-  with crypto-investing specifics where the 8B refused outright.
+**1. The best *router* is not the best *answerer*.** Qwen has the highest routing
+accuracy of the three (75% — it almost always picks the correct tool, beating the
+8B's 58%), yet the 8B still produces far more correct final answers (75% vs. 46%
+PASS). Selecting the tool is not the hard part; faithfully *using its result* is.
 
-**Takeaway:** the small model is a worse *tool-user*, not a worse *router*. Dropping
-to a 3B to save compute would silently degrade factual reliability even with the
-exact same grounding. `llama3.1:8b` is the recommended default.
+**2. Grounding is necessary but not sufficient — across model families.** Both Qwen
+and the 3B run the exact same grounding stack as the 8B, yet both fetch data and
+then claim it's missing. The dominant failure is result-consumption, not routing:
+
+- **Ignores data it successfully fetched** (Q2, Q4): *both* Qwen and the 3B called
+  `lookup_college`, received the median debt / completion rate, then answered
+  "unavailable" — Qwen does this despite being the strongest router.
+- **Qwen-specific:** fabricated PAYE dates and a "replaced by REPAYE" claim not in
+  the corpus (Q19); a spurious 0%-interest / 4-year calculator call (Q11); re-asked
+  for inputs instead of computing (Q7, Q12).
+- **3B-specific:** fabricated standard-plan params (0% / 20yr → wrong $125/mo, Q12);
+  confidently presented the wrong school (Q13); weaker scope refusals (Q22, Q23).
+- **Credit where due:** Qwen's scope refusals were the cleanest of the three (Q22
+  declined private-lender questions outright), and it correctly flagged a wrong
+  school match (Q5) instead of answering with bad data like the 3B did.
+
+**Takeaway:** `llama3.1:8b` is the recommended default — it has the best end-to-end
+answer quality even though Qwen routes more cleanly. The bottleneck for a grounded
+assistant is not tool *selection* but tool-*result fidelity*, and that does not
+track model size or routing skill in a simple way.
 
 ## Strengths
 - **Factual lookups and loan math are reliable** (Q1–7 all PASS): Scorecard figures

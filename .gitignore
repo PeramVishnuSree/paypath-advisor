@@ -22,3 +22,6 @@ embeddings_cache/
 
 # OS
 .DS_Store
+
+# Gradio cache
+.gradio/

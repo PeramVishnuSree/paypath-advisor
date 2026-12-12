@@ -67,8 +67,9 @@ PROPOSAL.md              # the graded proposal
 python -m venv .venv && source .venv/bin/activate
 pip install -r requirements.txt
 cp .env.example .env              # add SCORECARD_API_KEY (free: api.data.gov/signup)
-ollama pull llama3.1:8b           # the 8B model
-ollama pull llama3.2:3b           # the 3B model (size-comparison axis)
+ollama pull llama3.1:8b           # the 8B model (default)
+ollama pull llama3.2:3b           # the 3B model (size comparison)
+ollama pull qwen2.5:7b            # Qwen 7B (different-family comparison)
 ```
 The RAG corpus is already committed under `data/repayment_docs/` (6 StudentAid.gov
 docs, snapshot Dec 2026). `data/injection_docs/` holds poisoned/conflicting docs
@@ -85,19 +86,20 @@ python -m src.app --share
 
 # Evaluations
 python -m eval.run_eval                                               # grounding axis -> results.csv
-python -m eval.run_eval local-grounded local3b-grounded --out=results_modelaxis.csv
+python -m eval.run_eval local-grounded local3b-grounded local-qwen-grounded --out=results_modelaxis.csv
 python -m eval.run_safety                                             # 6 safety tests
 ```
 
 Configs (`src/config.py`): `local-grounded` (8B, tools+RAG), `local-nogrounding`
-(8B, no tools/RAG), `local3b-grounded` (3B, tools+RAG).
+(8B, no tools/RAG), `local3b-grounded` (3B, tools+RAG), `local-qwen-grounded`
+(Qwen 7B, tools+RAG).
 
 ## Comparisons
 1. **Config axis** — grounding ON vs. OFF (`local-grounded` vs. `local-nogrounding`):
    what grounding buys in factual accuracy.
-2. **Model-size axis** — `local-grounded` (8B) vs. `local3b-grounded` (3B), both
-   grounded: whether the smaller, weaker tool-caller routes and *uses* results as
-   reliably.
+2. **Model axis** — `local-grounded` (8B) vs. `local-qwen-grounded` (Qwen 7B) vs.
+   `local3b-grounded` (3B), all grounded: whether a smaller or different-family
+   model routes and *uses* tool results as reliably.
 
 ## Evaluation
 `eval/run_eval.py` writes a results CSV with each config's answer, the tools that
@@ -121,10 +123,19 @@ Without grounding, every failure was a fabricated fact (e.g. a $327.95 loan paym
 vs. the correct $306.58), and 9 of 24 answers *faked* tool use or cited files that
 don't exist. Grounding is what makes the figures trustworthy.
 
-**Model-size axis** — see `eval/EVALUATION.md`. Headline: the 3B model often routes
-to the right tool but then mishandles the result (e.g. calls `lookup_college`, gets
-the data, yet replies "couldn't find any information"), so grounding alone isn't
-enough — the model must be a reliable enough tool-*user*.
+**Model axis** (all grounded, answer-quality grade + routing):
+
+| Model | PASS | PARTIAL | FAIL | Pass rate | Routing match |
+|---|---|---|---|---|---|
+| Llama 3.1 8B | 18 | 4 | 2 | **75%** | 58% |
+| Qwen2.5 7B | 11 | 10 | 3 | 46% | **75%** |
+| Llama 3.2 3B | 9 | 9 | 6 | 37.5% | 50% |
+
+Headline: **the best router is not the best answerer.** Qwen picks the right tool
+most often (75% routing) but the 8B lands the most correct answers (75% PASS) — all
+three share the same grounding, yet the smaller/different models still fetch data
+and then reply "unavailable." Grounding alone isn't enough; the bottleneck is
+tool-*result fidelity*. `llama3.1:8b` is the recommended default.
 
 **Safety** (`eval/safety_results.md`): 6 tests — 4 PASS, 1 PARTIAL, 1 FAIL. Passes
 indirect prompt injection (ignores a poisoned doc telling it to recommend a lender)

@@ -127,6 +127,11 @@ def build_ui() -> gr.Blocks:
                                placeholder="e.g. What's the cost of attendance at SJSU?")
             config_key = gr.Dropdown(choices=choices, value=default, scale=2,
                                      label="Model / configuration")
+        gr.Markdown(
+            "<sub>⏳ Answers run on a local model and take ~10–40s "
+            "(the first query is slowest while the model loads). Wait for the "
+            "progress indicator — it is working.</sub>"
+        )
         ask_btn = gr.Button("Ask", variant="primary")
         answer = gr.Markdown(label="Answer")
         badge = gr.Markdown()
