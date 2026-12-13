@@ -102,13 +102,31 @@ def format_evidence(trace: list[dict]) -> str:
 def respond(query: str, config_key: str):
     if not query.strip():
         return "_Ask a question about college cost, aid, or loan repayment._", "", ""
-    agent = get_agent(config_key)
-    result = agent.ask(query)
+    try:
+        agent = get_agent(config_key)
+        result = agent.ask(query)
+    except Exception as exc:  # never raise: keeps the UI from locking up
+        return f"⚠️ **Error:** {exc}", "", ""
     tools = ", ".join(result.tools_called) if result.tools_called else "none"
     badge = f"**Config:** {agent.cfg.label}  \n**Tools fired:** `{tools}`"
     if result.error:
         return f"⚠️ **Error:** {result.error}", badge, ""
     return result.answer, badge, format_evidence(result.trace)
+
+
+def _lock_ui():
+    """Disable the Ask button and show a working message while the model runs."""
+    return (
+        gr.update(interactive=False, value="Working…"),
+        "⏳ **Working on your answer…** local models take ~10–40s. Please wait.",
+        "",
+        "",
+    )
+
+
+def _unlock_ui():
+    """Re-enable the Ask button once the answer is ready."""
+    return gr.update(interactive=True, value="Ask")
 
 
 def build_ui() -> gr.Blocks:
@@ -144,8 +162,11 @@ def build_ui() -> gr.Blocks:
             "College Scorecard. For planning only — verify with official sources.</sub>"
         )
         outs = [answer, badge, evidence]
-        ask_btn.click(respond, [query, config_key], outs)
-        query.submit(respond, [query, config_key], outs)
+        # Lock the button + show a working message, run the model, then unlock.
+        for trigger in (ask_btn.click, query.submit):
+            trigger(_lock_ui, None, [ask_btn, answer, badge, evidence]).then(
+                respond, [query, config_key], outs
+            ).then(_unlock_ui, None, [ask_btn])
     return demo
 
 
