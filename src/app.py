@@ -14,11 +14,13 @@ from __future__ import annotations
 import json
 import re
 import sys
+import time
 
 import gradio as gr
 
 from src.agent import get_agent
 from src.config import CONFIGS, DEFAULT_EVAL_CONFIGS
+from src.infra import obs
 from src.tools import retriever
 
 EXAMPLES = [
@@ -99,26 +101,45 @@ def format_evidence(trace: list[dict]) -> str:
             if c.endswith(".txt"):
                 meta = retriever.source_meta(c)
                 date = meta.get("snapshot_date")
+                url = meta.get("source_url")
+                label = f"[`{c}`]({url})" if url else f"`{c}`"   # clickable citation
                 suffix = f" — snapshot {date}" if date else ""
-                lines.append(f"- `{c}`{suffix}")
+                lines.append(f"- {label}{suffix}")
             else:
                 lines.append(f"- {c}")
     return "\n".join(lines)
 
 
-def respond(query: str, config_key: str):
+MAX_HISTORY_TURNS = 6  # keep the last N user+assistant exchanges for context
+
+
+def _append_history(history: list[dict] | None, query: str, answer: str) -> list[dict]:
+    """Append this exchange and cap to the last MAX_HISTORY_TURNS turns (roadmap M8)."""
+    h = list(history or [])
+    h.append({"role": "user", "content": query})
+    h.append({"role": "assistant", "content": answer})
+    return h[-2 * MAX_HISTORY_TURNS:]
+
+
+def respond(query: str, config_key: str, history: list[dict] | None):
+    history = history or []
     if not query.strip():
-        return "_Ask a question about college cost, aid, or loan repayment._", "", ""
+        return ("_Ask a question about college cost, aid, or loan repayment._",
+                "", "", history)
     try:
         agent = get_agent(config_key)
-        result = agent.ask(query)
+        t0 = time.monotonic()
+        result = agent.ask(query, history=history)  # multi-turn context (roadmap M8)
+        obs.record_ask(config_key, query, result, (time.monotonic() - t0) * 1000)
     except Exception as exc:  # never raise: keeps the UI from locking up
-        return f"⚠️ **Error:** {exc}", "", ""
+        obs.METRICS.incr("ask.exception")
+        return f"⚠️ **Error:** {exc}", "", "", history
     tools = ", ".join(result.tools_called) if result.tools_called else "none"
     badge = f"**Config:** {agent.cfg.label}  \n**Tools fired:** `{tools}`"
     if result.error:
-        return f"⚠️ **Error:** {result.error}", badge, ""
-    return result.answer, badge, format_evidence(result.trace)
+        return f"⚠️ **Error:** {result.error}", badge, "", history
+    new_history = _append_history(history, query, result.answer)
+    return result.answer, badge, format_evidence(result.trace), new_history
 
 
 def _lock_ui():
@@ -196,15 +217,24 @@ def build_ui() -> gr.Blocks:
             "(reflects OBBBA changes and the SAVE court order). Cost/earnings via "
             "College Scorecard. For planning only — verify with official sources.</sub>"
         )
-        outs = [answer, badge, evidence]
+        history_state = gr.State([])  # multi-turn conversation memory (roadmap M8)
         # Lock the button + show a working message, run the model, then unlock.
         for trigger in (ask_btn.click, query.submit):
             trigger(_lock_ui, None, [ask_btn, answer, badge, evidence]).then(
-                respond, [query, config_key], outs
+                respond, [query, config_key, history_state],
+                [answer, badge, evidence, history_state]
             ).then(_unlock_ui, None, [ask_btn])
     return demo
 
 
 if __name__ == "__main__":
+    import os
+
     share = "--share" in sys.argv
-    build_ui().launch(share=share, theme=gr.themes.Soft())
+    # Container/PaaS-friendly (roadmap M7): bind all interfaces and honor $PORT.
+    build_ui().launch(
+        server_name=os.getenv("HOST", "0.0.0.0"),
+        server_port=int(os.getenv("PORT", "7860")),
+        share=share,
+        theme=gr.themes.Soft(),
+    )
