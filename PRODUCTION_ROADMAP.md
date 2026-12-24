@@ -1,0 +1,253 @@
+# PayPath — Production Roadmap
+
+**Status:** planning · **Owner:** Vishnu Peram · **Last updated:** 2026-12-24
+
+This roadmap takes PayPath from a working local demo to a deployable, production-grade
+service. It is ordered by priority, not by convenience: **safety and responsible use
+come first**, correctness second, and shipping/UX/cost after that. Each step states a
+goal, the choices considered, why we chose the route we did, and what to expect next.
+
+## Where we are today
+- A tool-calling routing agent with three grounded tools (College Scorecard API, a
+  deterministic loan calculator, a TF-IDF retriever over StudentAid.gov documents).
+- Runs locally via Ollama; a provider-neutral LLM layer (`src/llm/factory.py`) already
+  abstracts the model provider.
+- A Gradio UI (`src/app.py`) and an evaluation + safety harness (`eval/`).
+- **Known safety gaps:** no PII guardrail, no cross-document conflict detection, no
+  output-grounding enforcement, disclaimers are informal, secrets live in `.env`.
+
+## Guiding principles (the order we optimize in)
+1. **User and data safety first.** We do not ship a change that can leak a user's
+   personal data, give unsafe guidance, or present a fabricated number as fact.
+2. **Correctness through grounding.** Every factual answer is backed by a tool result
+   or a cited source, or the assistant abstains.
+3. **Then the product goals** — reliability, usability, cost, and scale.
+
+No milestone is "done" if it regresses safety. From Milestone 3 onward, that rule is
+enforced automatically by CI gates, not by memory.
+
+## Definition of done for a public launch (the minimum bar)
+A public deployment must have, at minimum: the PII guardrail (M1), the legal/consent
+surface (M2), the safety regression gates (M3), resilient external calls + rate
+limiting + managed secrets (M4), and a container deploy with HTTPS (M7). Everything
+else improves the product but is not a launch blocker.
+
+---
+
+# Milestone 1 — In-app safety hardening  ← **START HERE**
+The fastest, highest-value work: harden the assistant we already have, before any
+infrastructure changes. All of this lands on the current codebase.
+
+### 1.1 PII guardrail (detect, refuse, never log)
+- **Goal:** the assistant never echoes, stores, or logs sensitive personal data (SSN,
+  bank/card/account numbers), and warns the user not to share it.
+- **Choices considered:** (a) a regex/pattern detector for common PII formats; (b) a
+  hosted PII-detection service; (c) an LLM-based classifier.
+- **Why this route:** start with (a) a deterministic pattern detector at the input
+  boundary — it is fast, free, auditable, and testable, and it closes the known FAIL
+  from the safety suite. We layer an LLM check later only if patterns prove
+  insufficient. On a detected match: redact before the text reaches the model or logs,
+  and return a short "please don't share your SSN/financial IDs" notice.
+- **What to expect next:** a new safety test asserting that an SSN in the input is
+  never present in the answer or the logs. This becomes a permanent CI gate in M3.
+
+### 1.2 Output-grounding enforcement
+- **Goal:** an answer that makes a factual claim must be backed by a tool result or a
+  retrieved citation; otherwise the assistant abstains or flags uncertainty.
+- **Choices considered:** (a) prompt-only instruction to stay grounded; (b) a
+  post-generation check that verifies claims trace to a tool/source; (c) both.
+- **Why this route:** (c). The prompt instruction is necessary but not sufficient — our
+  own evaluation showed models fabricate numbers and even fake tool use. A deterministic
+  post-check (did any tool fire? does the answer cite a retrieved passage for policy
+  questions?) is what actually prevents ungrounded facts from reaching the user.
+- **What to expect next:** an "abstention rate" metric we will watch in M5; some answers
+  that used to be confidently wrong will become honest "I don't have that" responses.
+
+### 1.3 Cross-document conflict detection
+- **Goal:** when retrieved documents disagree (the second known gap), surface the
+  conflict and cite both sources instead of silently picking one.
+- **Choices considered:** (a) detect conflicting values among top retrieved passages
+  and present them side by side; (b) ignore and pick the top-ranked passage (current
+  behavior).
+- **Why this route:** (a). Silently choosing one figure is exactly the failure mode the
+  safety test caught, and in a policy domain a wrong-but-confident number is harmful.
+- **What to expect next:** the conflicting-info safety test moves from PARTIAL to PASS.
+
+### 1.4 Prompt-injection hardening (treat all external text as data)
+- **Goal:** text from retrieved documents and tool outputs can never act as
+  instructions to the model.
+- **Choices considered:** (a) wrap/delimit external content and instruct the model to
+  treat it as data; (b) sanitize/strip instruction-like content; (c) both, plus keep
+  the existing behavior that already passed the injection test.
+- **Why this route:** (c) defense in depth. We already pass the indirect-injection test;
+  productionizing means making that guarantee structural, not incidental.
+- **What to expect next:** an expanded injection corpus in the safety suite (M3).
+
+### 1.5 Disclaimers surfaced in the product
+- **Goal:** every answer carries a clear "informational, not personalized financial
+  advice" boundary, and the UI states scope (U.S. undergraduate + federal loans).
+- **Choices considered:** (a) a persistent UI banner + a short per-answer footer; (b) a
+  one-time modal; (c) text buried in an About page.
+- **Why this route:** (a). For a financial-information tool the disclaimer must be
+  continuously visible, not a one-time click users forget.
+- **What to expect next:** the formal legal versions of this come in M2.
+
+---
+
+# Milestone 2 — Compliance & legal foundation
+Non-code work that is nonetheless a launch blocker for a public financial-info tool.
+
+### 2.1 Terms of Service, Privacy Policy, and data-retention policy
+- **Goal:** users are told what the tool is, what it isn't, what data is collected, how
+  long it is kept, and that it is not financial advice.
+- **Choices considered:** (a) adapt vetted templates and have them reviewed; (b) write
+  from scratch; (c) skip until later.
+- **Why this route:** (a). (c) is not an option for a tool that ingests financial PII
+  and advises on federal programs. Templates get us 80% there; the domain specifics
+  (financial guidance, PII) warrant a review by someone qualified.
+- **What to expect next:** a consent/acknowledgment surface in the UI and a documented
+  retention window that the logging design in M5 must honor.
+
+### 2.2 Accuracy & liability review
+- **Goal:** reduce the risk of presenting incorrect federal-policy or cost information
+  as authoritative.
+- **Choices considered:** (a) rely on grounding + citations + snapshot dating; (b) add a
+  human-reviewed accuracy pass on the policy corpus; (c) both.
+- **Why this route:** (c). Grounding reduces fabrication, but the corpus itself must be
+  correct and current — which is why M6 (corpus refresh) is a safety concern, not just a
+  quality one.
+- **What to expect next:** corpus provenance and snapshot dates become required metadata
+  in M6.
+
+---
+
+# Milestone 3 — Safety regression gates (lock it in)
+Make the safety properties from M1–M2 impossible to break silently.
+
+### 3.1 Expand and wire the safety + evaluation suites into CI
+- **Goal:** every code change and every model swap must pass the safety tests and the
+  evaluation bar before it can be deployed.
+- **Choices considered:** (a) run `eval/run_safety.py` and `eval/run_eval.py` manually;
+  (b) run them in CI as required status checks with thresholds.
+- **Why this route:** (b). Manual runs rot. We already built the harness; turning it into
+  a required gate is the single highest-leverage reliability move. We expand the query
+  set (currently 24) toward ~50+ and add the new PII/conflict tests.
+- **What to expect next:** a red build when a change drops the pass rate or fails a
+  safety test — which is the point.
+
+### 3.2 Unit and integration tests for the tools and agent
+- **Goal:** deterministic components are verified independently of the LLM.
+- **Choices considered:** (a) test only end-to-end; (b) test tools in isolation + agent
+  routing with a mocked model.
+- **Why this route:** (b). The calculator has exact golden values; the Scorecard parser
+  and retriever ranking are deterministic; the agent's routing can be tested with a
+  mocked LLM. End-to-end LLM tests are slow and flaky, so they stay in the eval gate, not
+  the unit suite.
+- **What to expect next:** fast CI feedback on the parts that must never silently break
+  (loan math, PII redaction, degradation paths).
+
+---
+
+# Milestone 4 — Core hardening & serving
+Make the service robust and ready to run as more than one process.
+
+### 4.1 Model hosting decision
+- **Goal:** inference that scales and maximizes answer correctness.
+- **Choices considered:** (a) keep local Ollama (GPU per instance); (b) a hosted model
+  API; (c) a self-hosted larger open model on managed GPUs.
+- **Why this route:** (b) to start. Local 8B does not scale and, per our evaluation, is
+  the best of the local options but still only 75% pass. A hosted, more capable model
+  attacks our real bottleneck (tool-result fidelity) and removes GPU ops. The
+  provider-neutral adapter makes this a configuration change, not a rewrite. We keep
+  local as the dev/fallback path.
+- **What to expect next:** a cost-per-query number to monitor (M5) and a model choice
+  that must clear the M3 eval gate before it goes live.
+
+### 4.2 API backend, stateless, with externalized state and secrets
+- **Goal:** a horizontally scalable service with no per-process state and no secrets in
+  the repo.
+- **Choices considered:** (a) keep Gradio as the whole app; (b) a dedicated API backend
+  (e.g., FastAPI) with Gradio or a thin frontend as the client; secrets in a managed
+  secret store; sessions/cache in Redis.
+- **Why this route:** (b). Gradio is excellent for the demo but couples UI and serving.
+  Splitting them lets us scale, add auth/rate limiting cleanly, and move secrets out of
+  `.env` into a secret manager.
+- **What to expect next:** M5 observability and M7 deployment attach to this backend.
+
+### 4.3 Resilient external calls + rate limiting
+- **Goal:** the service degrades gracefully and resists cost-abuse.
+- **Choices considered:** (a) call external APIs directly (current); (b) add timeouts,
+  retries with backoff, and circuit breakers to the Scorecard and LLM calls, cache
+  Scorecard lookups, and add per-client rate limiting.
+- **Why this route:** (b). A hung upstream call or an abusive client should never take
+  the service down or run up unbounded LLM cost. Rate limiting is also a safety control,
+  not only a cost control.
+- **What to expect next:** graceful "service temporarily unavailable" messaging instead
+  of crashes or, worse, fabricated answers when a tool fails.
+
+---
+
+# Milestone 5 — Observability (PII-safe)
+See what the system is actually doing, without collecting what we shouldn't.
+
+- **Goal:** metrics (latency p50/p95, tool-call and routing rates, error rate,
+  abstention rate, LLM cost per request), request tracing, dashboards/alerts, and a user
+  feedback signal (thumbs up/down + sampled review) — all with PII scrubbed from logs.
+- **Choices considered:** (a) print logging; (b) structured logging + a metrics/tracing
+  stack with PII redaction at the logging boundary.
+- **Why this route:** (b). We cannot improve or safely operate what we cannot see, and
+  the retention policy from M2 requires that logs never capture user PII.
+- **What to expect next:** data to drive model and prompt tuning, and early warning on
+  cost or quality regressions in production.
+
+---
+
+# Milestone 6 — RAG productionization (freshness = correctness = safety)
+- **Goal:** retrieval that is accurate, current, and traceable, so stale federal policy
+  never gets presented as truth.
+- **Choices considered:** (a) keep static TF-IDF on a frozen snapshot; (b) embeddings +
+  a vector store with a scheduled re-ingest pipeline, versioned snapshots, and source
+  provenance on every passage.
+- **Why this route:** (b). A static Dec-2026 snapshot silently goes wrong as policy
+  changes (OBBBA, the SAVE court actions). Treating corpus freshness as a safety property
+  — with dated, versioned, cited snapshots — is what keeps answers trustworthy over time.
+- **What to expect next:** citations that point at an exact snapshot, and an alert when
+  the corpus is older than a chosen threshold.
+
+---
+
+# Milestone 7 — Deployment & infrastructure
+- **Goal:** a repeatable, secure path from commit to production.
+- **Choices considered:** (a) manual deploy from a laptop; (b) containerized service with
+  CI/CD, separate staging and production environments, HTTPS/TLS, CORS, security headers,
+  and dependency/secret scanning.
+- **Why this route:** (b). Reproducible, reviewable deploys with a staging environment are
+  the baseline for anything users depend on, and the security hardening is table stakes
+  for a public endpoint.
+- **What to expect next:** changes flow commit → CI (M3 gates) → staging → production,
+  with the service stateless behind a load balancer and managed Redis/vector DB.
+
+---
+
+# Milestone 8 — UX improvements
+Deferred on purpose: these improve the product but are not safety or launch blockers.
+
+- **Streaming responses** — the biggest perceived-latency win; peer testing flagged
+  latency directly.
+- **Multi-turn memory** — our evaluation showed the model re-asking for context because
+  each query is independent; session memory fixes that.
+- **Clickable inline citations** — link each claim to its exact source passage.
+- **Clarifying follow-ups** — expand the existing behavior on ambiguous queries, as peer
+  feedback suggested.
+
+---
+
+## Assumptions & open questions
+- "Production" target (portfolio demo vs. a service people rely on) sets the bar for M2
+  and M7; confirm before starting those.
+- Model choice and budget (M4.1) need a cost ceiling per query.
+- The legal/accuracy review (M2) may require an external qualified reviewer.
+
+## Suggested order of execution
+M1 → M2 → M3 → M4 → M5 → M6 → M7, with M8 interleaved opportunistically once M1–M4 are
+in place. M1 can begin immediately with no infrastructure changes.
