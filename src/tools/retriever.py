@@ -120,7 +120,7 @@ def search_policy_docs(query: str, top_k: int = 2) -> str:
         top_k = 2
     global _retriever
     if _retriever is None:
-        _retriever = PolicyRetriever()
+        _retriever = _build_default_retriever()
     hits = _retriever.search(query, top_k=top_k)
     if not hits:
         return (
@@ -240,8 +240,8 @@ def detect_conflicts(passages: list[tuple[str, str]]) -> str | None:
 _SOURCE_META: dict[str, dict] | None = None
 
 
-def source_meta(filename: str, docs_dir: str | None = None) -> dict:
-    """Return {'snapshot_date', 'source_url'} for a corpus filename (empty if unknown)."""
+def all_source_meta(docs_dir: str | None = None) -> dict[str, dict]:
+    """Return {filename: {'snapshot_date', 'source_url'}} for the whole corpus."""
     global _SOURCE_META
     if _SOURCE_META is None:
         _SOURCE_META = {}
@@ -260,7 +260,60 @@ def source_meta(filename: str, docs_dir: str | None = None) -> dict:
             _SOURCE_META[os.path.basename(path)] = {
                 "snapshot_date": snapshot, "source_url": url,
             }
-    return _SOURCE_META.get(filename, {})
+    return _SOURCE_META
+
+
+def source_meta(filename: str, docs_dir: str | None = None) -> dict:
+    """Return {'snapshot_date', 'source_url'} for a corpus filename (empty if unknown)."""
+    return all_source_meta(docs_dir).get(filename, {})
+
+
+def corpus_freshness(max_age_days: int | None = None, today=None,
+                     docs_dir: str | None = None) -> dict:
+    """Report corpus snapshot freshness (roadmap M6: freshness = correctness = safety).
+
+    Returns newest/oldest snapshot dates and the list of files older than
+    ``max_age_days``. Dated StudentAid.gov snapshots silently go wrong as policy
+    changes, so a scheduled check (scripts/refresh_corpus.py) should alert on staleness.
+    """
+    import datetime
+
+    max_age_days = max_age_days if max_age_days is not None else config.CORPUS_MAX_AGE_DAYS
+    today = today or datetime.date.today()
+    dated: dict[str, datetime.date] = {}
+    undated: list[str] = []
+    for fname, meta in all_source_meta(docs_dir).items():
+        if fname.lower().endswith(".md"):
+            continue  # skip README / non-policy files
+        raw = meta.get("snapshot_date")
+        try:
+            dated[fname] = datetime.date.fromisoformat(raw) if raw else None
+        except (ValueError, TypeError):
+            dated[fname] = None
+        if dated[fname] is None:
+            undated.append(fname)
+    valid = {f: d for f, d in dated.items() if d is not None}
+    stale = sorted(f for f, d in valid.items() if (today - d).days > max_age_days)
+    return {
+        "as_of": today.isoformat(),
+        "max_age_days": max_age_days,
+        "newest": max(valid.values()).isoformat() if valid else None,
+        "oldest": min(valid.values()).isoformat() if valid else None,
+        "stale": stale,
+        "undated": undated,
+    }
+
+
+def _build_default_retriever():
+    """Pick the retrieval backend from config (roadmap M6). TF-IDF by default;
+    'embedding' uses sentence-transformers, falling back to TF-IDF if unavailable."""
+    if config.RETRIEVER_BACKEND == "embedding":
+        try:
+            from src.tools.embedding_retriever import EmbeddingRetriever
+            return EmbeddingRetriever()
+        except Exception:  # package missing or load failure → safe fallback
+            return PolicyRetriever()
+    return PolicyRetriever()
 
 
 RETRIEVER_TOOL_SCHEMA = {

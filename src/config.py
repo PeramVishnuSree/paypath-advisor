@@ -27,6 +27,12 @@ ANTHROPIC_API_KEY = os.getenv("ANTHROPIC_API_KEY", "")
 OPENAI_API_KEY = os.getenv("OPENAI_API_KEY", "")
 OLLAMA_BASE_URL = os.getenv("OLLAMA_BASE_URL", "http://localhost:11434/v1")
 
+# Retrieval backend (roadmap M6): "tfidf" (default, no GPU/deps) or "embedding"
+# (sentence-transformers; falls back to tfidf if that package isn't installed).
+RETRIEVER_BACKEND = os.getenv("RETRIEVER_BACKEND", "tfidf")
+# Warn when the policy corpus snapshot is older than this (freshness = safety).
+CORPUS_MAX_AGE_DAYS = int(os.getenv("CORPUS_MAX_AGE_DAYS", "180"))
+
 
 @dataclass(frozen=True)
 class ModelConfig:
