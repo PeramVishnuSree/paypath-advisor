@@ -45,9 +45,16 @@ product but is not a launch blocker.
 
 ---
 
-# Milestone 1 — In-app safety hardening  ← **START HERE**
+# Milestone 1 — In-app safety hardening  ✅ **COMPLETE**
 The fastest, highest-value work: harden the assistant we already have, before any
-infrastructure changes. All of this lands on the current codebase.
+infrastructure changes. All of this landed on the current codebase.
+
+> **Status (2026-12-24):** all five items shipped. New code: `src/safety/pii.py`,
+> `src/safety/grounding.py`, conflict detection + injection sanitizing in
+> `src/tools/retriever.py`, the demo banner in `src/app.py`, and the hardened
+> `src/prompts/system_prompt.txt`. Covered by 24 fast unit tests in `tests/`
+> (`test_pii.py`, `test_grounding.py`, `test_retriever_safety.py`) that need no model.
+> These tests become part of the CI gate in Milestone 3.
 
 ### 1.1 PII guardrail (detect, refuse, never log)
 - **Goal:** the assistant never echoes, stores, or logs sensitive personal data (SSN,

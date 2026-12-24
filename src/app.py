@@ -140,6 +140,14 @@ def build_ui() -> gr.Blocks:
             "*Presents figures and options — it does **not** give personalized "
             "financial advice.*"
         )
+        gr.Markdown(
+            "> ⚠️ **Portfolio demo — not financial advice.** This is a demonstration "
+            "project, **not** reliable software for real financial decisions. "
+            "**Please don't enter real personal or financial information** "
+            "(Social Security numbers, bank or card numbers, etc.). "
+            "Covers U.S. undergraduate education and federal student loans only; "
+            "always verify with official sources such as StudentAid.gov."
+        )
         with gr.Row():
             query = gr.Textbox(label="Your question", scale=4, lines=2,
                                placeholder="e.g. What's the cost of attendance at SJSU?")

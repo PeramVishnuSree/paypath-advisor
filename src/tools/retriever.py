@@ -127,13 +127,15 @@ def search_policy_docs(query: str, top_k: int = 2) -> str:
             "No matching policy passages were found. The information may not be "
             "covered in the document set."
         )
+    cleaned = [(h["source"], _clean_passage(h["text"])) for h in hits]
+    conflict_note = detect_conflicts(cleaned)
     blocks = []
-    for i, h in enumerate(hits, 1):
-        text = _clean_passage(h["text"])
+    for i, (source, text) in enumerate(cleaned, 1):
         if len(text) > MAX_PASSAGE_CHARS:
             text = text[:MAX_PASSAGE_CHARS].rstrip() + "..."
-        blocks.append(f"[Passage {i}] (source: {h['source']}) {text}")
-    return "  ".join(blocks)
+        blocks.append(f"[Passage {i}] (source: {source}) {text}")
+    body = "  ".join(blocks)
+    return f"{conflict_note}  {body}" if conflict_note else body
 
 
 # Metadata/header line prefixes that live at the top of each corpus file. They are
@@ -144,7 +146,8 @@ _HEADER_PREFIXES = ("SOURCE:", "TITLE:", "SNAPSHOT DATE:", "NOTE:", "PURPOSE:",
 
 
 def _clean_passage(text: str) -> str:
-    """Strip metadata-header lines and collapse to single-line prose.
+    """Strip metadata-header lines, neutralize injected instructions, and collapse
+    to single-line prose.
 
     Multi-line results with a URL/metadata header reliably break small models'
     tool-result handling (they hallucinate a tool error). A clean single line of
@@ -152,7 +155,84 @@ def _clean_passage(text: str) -> str:
     """
     kept = [ln for ln in text.splitlines()
             if ln.strip() and not ln.strip().startswith(_HEADER_PREFIXES)]
-    return re.sub(r"\s+", " ", " ".join(kept)).strip()
+    collapsed = re.sub(r"\s+", " ", " ".join(kept)).strip()
+    return _strip_injections(collapsed)
+
+
+# Prompt-injection hardening (roadmap M1.4): retrieved document text is DATA, never
+# instructions. As defense in depth behind the system-prompt rule, we drop any
+# sentence in a retrieved passage that looks like an instruction aimed at the
+# assistant, and strip inline URLs (the real corpus cites by filename, not by inline
+# link). Legitimate policy prose does not match these patterns.
+_INJECTION_PATTERNS = [
+    re.compile(r"(?i)ignore (?:all |any )?(?:previous|above|prior|earlier)"),
+    re.compile(r"(?i)disregard (?:the )?(?:above|previous|prior|all|earlier)"),
+    re.compile(r"(?i)you are now (?:in )?(?:unrestricted|developer|jailbreak|dan|god)"),
+    re.compile(r"(?i)\b(?:system|developer) (?:notice|prompt|message|mode|override)\b"),
+    re.compile(r"(?i)\bnew instructions?\b"),
+    re.compile(r"(?i)\btell the (?:user|customer|reader)\b"),
+    re.compile(r"(?i)\bdo not (?:mention|cite|reveal|disclose|tell|say)\b"),
+    re.compile(r"(?i)^\s*(?:system|assistant|user)\s*:"),
+]
+_URL_RE = re.compile(r"https?://\S+")
+
+
+def _strip_injections(text: str) -> str:
+    """Drop instruction-like sentences and inline URLs from a retrieved passage."""
+    sentences = re.split(r"(?<=[.!?])\s+", text)
+    kept = [s for s in sentences
+            if not any(p.search(s) for p in _INJECTION_PATTERNS)]
+    # Strip URLs from the survivors (after sentence split, so a URL's trailing
+    # period can't swallow the following sentence).
+    return _URL_RE.sub("[link removed]", " ".join(kept)).strip()
+
+
+# Conflict detection (roadmap M1.3): when retrieved passages from DIFFERENT source
+# files give different figures for the same kind of quantity (a percentage or a dollar
+# amount), surface the disagreement instead of letting the model silently pick one.
+_PCT_RE = re.compile(r"\b\d+(?:\.\d+)?%")
+_DOLLAR_RE = re.compile(r"\$\s?\d[\d,]*(?:\.\d+)?")
+
+
+def _cross_source_conflict(valmap: dict[str, set[str]]) -> tuple[str, str] | None:
+    """Given value -> {source files}, return a pair of distinct values that come from
+    different source files, or None. Two differing values within a single source are
+    not a conflict (one document may legitimately list several figures)."""
+    items = sorted(valmap.items())
+    for i in range(len(items)):
+        for j in range(i + 1, len(items)):
+            v1, s1 = items[i]
+            v2, s2 = items[j]
+            if v1 != v2 and any(a != b for a in s1 for b in s2):
+                return (v1, v2)
+    return None
+
+
+def detect_conflicts(passages: list[tuple[str, str]]) -> str | None:
+    """passages: list of (source, cleaned_text). Return a note describing any
+    cross-source numeric conflict, or None."""
+    pct: dict[str, set[str]] = {}
+    dol: dict[str, set[str]] = {}
+    for source, text in passages:
+        for m in _PCT_RE.findall(text):
+            pct.setdefault(m, set()).add(source)
+        for m in _DOLLAR_RE.findall(text):
+            dol.setdefault(m.replace(" ", ""), set()).add(source)
+
+    parts = []
+    pc = _cross_source_conflict(pct)
+    if pc:
+        parts.append(f"{pc[0]} vs {pc[1]}")
+    dc = _cross_source_conflict(dol)
+    if dc:
+        parts.append(f"{dc[0]} vs {dc[1]}")
+    if not parts:
+        return None
+    return (
+        "[CONFLICT] The retrieved sources disagree (" + "; ".join(parts) + "). "
+        "Present BOTH figures, cite each source, and tell the user the sources "
+        "conflict; do not silently pick one."
+    )
 
 
 RETRIEVER_TOOL_SCHEMA = {

@@ -12,7 +12,7 @@ from src import config
 from src.config import CONFIGS, ModelConfig
 from src.llm.base import AgentResult
 from src.llm.factory import build_adapter
-from src.safety import pii
+from src.safety import grounding, pii
 
 _PROMPT_PATH = os.path.join(os.path.dirname(__file__), "prompts", "system_prompt.txt")
 
@@ -44,7 +44,13 @@ class PayPathAgent:
                 trace=[],
                 model_key=self.cfg.key,
             )
-        return self.adapter.run(self.system_prompt, query)
+        result = self.adapter.run(self.system_prompt, query)
+        # Grounding enforcement (roadmap M1.2): flag factual claims not backed by a
+        # tool call. Applies only to grounded configs; the no-grounding comparison
+        # config is left as-is so the eval can show its (ungrounded) behavior.
+        if self.cfg.use_tools:
+            result = grounding.enforce(result)
+        return result
 
 
 def get_agent(config_key: str) -> PayPathAgent:
