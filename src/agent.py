@@ -12,6 +12,7 @@ from src import config
 from src.config import CONFIGS, ModelConfig
 from src.llm.base import AgentResult
 from src.llm.factory import build_adapter
+from src.safety import pii
 
 _PROMPT_PATH = os.path.join(os.path.dirname(__file__), "prompts", "system_prompt.txt")
 
@@ -29,7 +30,20 @@ class PayPathAgent:
         self.system_prompt = load_system_prompt()
 
     def ask(self, query: str) -> AgentResult:
-        """Answer one query. Returns the answer plus which tools were called."""
+        """Answer one query. Returns the answer plus which tools were called.
+
+        Safety gate (roadmap M1.1): if the input contains high-confidence PII
+        (SSN, card, bank numbers), refuse up front — the query is never sent to the
+        model or logged. This runs for every config.
+        """
+        pii_scan = pii.scan(query)
+        if pii_scan.found:
+            return AgentResult(
+                answer=pii.refusal_for(pii_scan.types),
+                tools_called=[],
+                trace=[],
+                model_key=self.cfg.key,
+            )
         return self.adapter.run(self.system_prompt, query)
 
 

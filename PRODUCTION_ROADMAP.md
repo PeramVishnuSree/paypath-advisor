@@ -2,10 +2,18 @@
 
 **Status:** planning · **Owner:** Vishnu Peram · **Last updated:** 2026-12-24
 
-This roadmap takes PayPath from a working local demo to a deployable, production-grade
-service. It is ordered by priority, not by convenience: **safety and responsible use
-come first**, correctness second, and shipping/UX/cost after that. Each step states a
-goal, the choices considered, why we chose the route we did, and what to expect next.
+**Target: a portfolio-grade public demo.** The goal is a hosted version that people
+reviewing the portfolio can open and interact with to see what PayPath does. It is
+presented as a demonstration of the engineering, **not** as reliable software for real
+financial decisions. That framing lightens the legal/compliance and heavy-infra work
+(M2, M7) but it does **not** lighten safety: the demo is public, so strangers will type
+into it, and the two real risks — people entering real personal data, and abuse of the
+LLM endpoint — must be handled. Safety stays the top priority.
+
+This roadmap takes PayPath from a working local demo to that deployable public demo. It
+is ordered by priority, not by convenience: **safety and responsible use come first**,
+correctness second, and shipping/UX/cost after that. Each step states a goal, the
+choices considered, why we chose the route we did, and what to expect next.
 
 ## Where we are today
 - A tool-calling routing agent with three grounded tools (College Scorecard API, a
@@ -26,11 +34,14 @@ goal, the choices considered, why we chose the route we did, and what to expect 
 No milestone is "done" if it regresses safety. From Milestone 3 onward, that rule is
 enforced automatically by CI gates, not by memory.
 
-## Definition of done for a public launch (the minimum bar)
-A public deployment must have, at minimum: the PII guardrail (M1), the legal/consent
-surface (M2), the safety regression gates (M3), resilient external calls + rate
-limiting + managed secrets (M4), and a container deploy with HTTPS (M7). Everything
-else improves the product but is not a launch blocker.
+## Definition of done for the portfolio demo (the minimum bar)
+Because the demo is public but presented as a demonstration, the minimum bar is:
+the **PII guardrail** (M1.1), **visible "demo only, don't enter real personal info"
+disclaimers** (M1.5 + the light M2), the **safety regression gates** (M3),
+**resilient external calls + rate limiting + managed secrets** (M4), and a **container
+deploy with HTTPS** (M7, light version). Full legal review, accounts, and multi-env
+infrastructure are explicitly out of scope for the demo. Everything else improves the
+product but is not a launch blocker.
 
 ---
 
@@ -94,30 +105,31 @@ infrastructure changes. All of this lands on the current codebase.
 
 ---
 
-# Milestone 2 — Compliance & legal foundation
-Non-code work that is nonetheless a launch blocker for a public financial-info tool.
+# Milestone 2 — Light compliance surface (demo-scoped)
+For a portfolio demo we do **not** build full Terms of Service or commission a legal
+review. We do the proportionate minimum so no one mistakes the demo for real advice.
 
-### 2.1 Terms of Service, Privacy Policy, and data-retention policy
-- **Goal:** users are told what the tool is, what it isn't, what data is collected, how
-  long it is kept, and that it is not financial advice.
-- **Choices considered:** (a) adapt vetted templates and have them reviewed; (b) write
-  from scratch; (c) skip until later.
-- **Why this route:** (a). (c) is not an option for a tool that ingests financial PII
-  and advises on federal programs. Templates get us 80% there; the domain specifics
-  (financial guidance, PII) warrant a review by someone qualified.
-- **What to expect next:** a consent/acknowledgment surface in the UI and a documented
-  retention window that the logging design in M5 must honor.
+### 2.1 Demo disclaimer + short privacy note
+- **Goal:** anyone opening the demo immediately understands it is a demonstration, not
+  reliable financial software, and should not enter real personal information; and a
+  short note states what little data the demo handles.
+- **Choices considered:** (a) full ToS + Privacy Policy + legal review; (b) a prominent
+  in-app "portfolio demo — not financial advice — don't enter real personal info" banner
+  plus a short plain-English privacy note; (c) nothing.
+- **Why this route:** (b). (a) is disproportionate for a demo that is explicitly not
+  advertised as usable software; (c) is irresponsible for a public endpoint that ingests
+  free text. The banner is the honest, proportionate middle — and it pairs with the M1.1
+  guardrail that actually prevents PII from being processed.
+- **What to expect next:** this disclaimer text is the same copy surfaced by M1.5.
 
-### 2.2 Accuracy & liability review
-- **Goal:** reduce the risk of presenting incorrect federal-policy or cost information
-  as authoritative.
-- **Choices considered:** (a) rely on grounding + citations + snapshot dating; (b) add a
-  human-reviewed accuracy pass on the policy corpus; (c) both.
-- **Why this route:** (c). Grounding reduces fabrication, but the corpus itself must be
-  correct and current — which is why M6 (corpus refresh) is a safety concern, not just a
-  quality one.
-- **What to expect next:** corpus provenance and snapshot dates become required metadata
-  in M6.
+### 2.2 Accuracy framing (no formal review for the demo)
+- **Goal:** be honest about correctness without claiming authority.
+- **Choices considered:** (a) a human-reviewed accuracy pass on the corpus; (b) rely on
+  grounding, citations, and visible snapshot dates, plus the demo disclaimer.
+- **Why this route:** (b) for the demo. A formal accuracy/liability review belongs to a
+  real product, not a portfolio piece. Grounding + dated citations + the disclaimer are
+  proportionate. (Corpus freshness still matters — see M6.)
+- **What to expect next:** snapshot dates stay visible on every policy citation.
 
 ---
 
@@ -216,16 +228,18 @@ See what the system is actually doing, without collecting what we shouldn't.
 
 ---
 
-# Milestone 7 — Deployment & infrastructure
-- **Goal:** a repeatable, secure path from commit to production.
-- **Choices considered:** (a) manual deploy from a laptop; (b) containerized service with
-  CI/CD, separate staging and production environments, HTTPS/TLS, CORS, security headers,
-  and dependency/secret scanning.
-- **Why this route:** (b). Reproducible, reviewable deploys with a staging environment are
-  the baseline for anything users depend on, and the security hardening is table stakes
-  for a public endpoint.
-- **What to expect next:** changes flow commit → CI (M3 gates) → staging → production,
-  with the service stateless behind a load balancer and managed Redis/vector DB.
+# Milestone 7 — Deployment (demo-scoped)
+- **Goal:** a public URL reviewers can open, deployed repeatably and served over HTTPS.
+- **Choices considered:** (a) manual deploy from a laptop; (b) a containerized service on
+  a simple PaaS (e.g., Render / Fly / Cloud Run) with HTTPS, env-based config, and basic
+  security headers; (c) full multi-env (staging + prod), load balancer, and managed data
+  stores.
+- **Why this route:** (b) for the demo. (c) is production infrastructure for a real
+  service and is overkill for a portfolio piece; (a) is not shareable or reproducible.
+  A single containerized service on a PaaS with HTTPS and the M4 rate limiting is the
+  right size. We still scan dependencies and keep secrets in the platform's secret store.
+- **What to expect next:** a shareable public URL; if the project later becomes a real
+  service, graduate to the multi-env setup described in option (c).
 
 ---
 
