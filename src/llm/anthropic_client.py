@@ -16,7 +16,8 @@ class AnthropicAdapter(LLMAdapter):
         self.temperature = temperature
         self.model_key = model_key
 
-    def run(self, system_prompt: str, user_query: str) -> AgentResult:
+    def run(self, system_prompt: str, user_query: str,
+            history: list[dict] | None = None) -> AgentResult:
         try:
             import anthropic
         except ImportError:
@@ -28,7 +29,11 @@ class AnthropicAdapter(LLMAdapter):
 
         client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
         tools = self.registry.anthropic_tools() if self.registry else []
-        messages = [{"role": "user", "content": user_query}]
+        messages = []
+        for turn in history or []:  # prior conversation context (roadmap M8)
+            if turn.get("role") in ("user", "assistant") and turn.get("content"):
+                messages.append({"role": turn["role"], "content": turn["content"]})
+        messages.append({"role": "user", "content": user_query})
         tools_called: list[str] = []
         trace: list[dict] = []
 

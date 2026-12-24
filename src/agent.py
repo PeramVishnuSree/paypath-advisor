@@ -29,8 +29,11 @@ class PayPathAgent:
         self.adapter = build_adapter(cfg)
         self.system_prompt = load_system_prompt()
 
-    def ask(self, query: str) -> AgentResult:
+    def ask(self, query: str, history: list[dict] | None = None) -> AgentResult:
         """Answer one query. Returns the answer plus which tools were called.
+
+        ``history`` is optional prior conversation turns for multi-turn context
+        (roadmap M8); None preserves single-turn behavior used by the eval harness.
 
         Safety gate (roadmap M1.1): if the input contains high-confidence PII
         (SSN, card, bank numbers), refuse up front — the query is never sent to the
@@ -44,7 +47,7 @@ class PayPathAgent:
                 trace=[],
                 model_key=self.cfg.key,
             )
-        result = self.adapter.run(self.system_prompt, query)
+        result = self.adapter.run(self.system_prompt, query, history=history)
         # Grounding enforcement (roadmap M1.2): flag factual claims not backed by a
         # tool call. Applies only to grounded configs; the no-grounding comparison
         # config is left as-is so the eval can show its (ungrounded) behavior.

@@ -26,5 +26,9 @@ class AgentResult:
 class LLMAdapter:
     """Interface every provider adapter implements."""
 
-    def run(self, system_prompt: str, user_query: str) -> AgentResult:
+    def run(self, system_prompt: str, user_query: str,
+            history: list[dict] | None = None) -> AgentResult:
+        """Answer one query. ``history`` is an optional list of prior
+        ``{"role": "user"|"assistant", "content": str}`` turns for multi-turn
+        context (roadmap M8); None/empty means a single-turn request."""
         raise NotImplementedError

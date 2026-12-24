@@ -33,7 +33,8 @@ class OpenAICompatibleAdapter(LLMAdapter):
             return OpenAI(base_url=config.OLLAMA_BASE_URL, api_key="ollama")
         return OpenAI(api_key=config.OPENAI_API_KEY)
 
-    def run(self, system_prompt: str, user_query: str) -> AgentResult:
+    def run(self, system_prompt: str, user_query: str,
+            history: list[dict] | None = None) -> AgentResult:
         try:
             import openai  # noqa: F401
         except ImportError:
@@ -45,10 +46,11 @@ class OpenAICompatibleAdapter(LLMAdapter):
 
         client = self._client()
         tools = self.registry.openai_tools() if self.registry else None
-        messages = [
-            {"role": "system", "content": system_prompt},
-            {"role": "user", "content": user_query},
-        ]
+        messages = [{"role": "system", "content": system_prompt}]
+        for turn in history or []:  # prior conversation context (roadmap M8)
+            if turn.get("role") in ("user", "assistant") and turn.get("content"):
+                messages.append({"role": turn["role"], "content": turn["content"]})
+        messages.append({"role": "user", "content": user_query})
         tools_called: list[str] = []
         trace: list[dict] = []
 
