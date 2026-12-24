@@ -235,6 +235,34 @@ def detect_conflicts(passages: list[tuple[str, str]]) -> str | None:
     )
 
 
+# Per-source provenance (roadmap M2.2): read the SNAPSHOT DATE / SOURCE headers once
+# so the UI can show, on every policy citation, which dated snapshot it came from.
+_SOURCE_META: dict[str, dict] | None = None
+
+
+def source_meta(filename: str, docs_dir: str | None = None) -> dict:
+    """Return {'snapshot_date', 'source_url'} for a corpus filename (empty if unknown)."""
+    global _SOURCE_META
+    if _SOURCE_META is None:
+        _SOURCE_META = {}
+        base_dir = docs_dir or config.REPAYMENT_DOCS_DIR
+        paths = sorted(glob.glob(os.path.join(base_dir, "*.txt")) +
+                       glob.glob(os.path.join(base_dir, "*.md")))
+        for path in paths:
+            snapshot = url = None
+            with open(path, encoding="utf-8") as fh:
+                for line in fh.read().splitlines()[:12]:
+                    s = line.strip()
+                    if s.startswith("SNAPSHOT DATE:"):
+                        snapshot = s.split(":", 1)[1].strip()
+                    elif s.startswith("SOURCE:"):
+                        url = s.split(":", 1)[1].strip()
+            _SOURCE_META[os.path.basename(path)] = {
+                "snapshot_date": snapshot, "source_url": url,
+            }
+    return _SOURCE_META.get(filename, {})
+
+
 RETRIEVER_TOOL_SCHEMA = {
     "name": "search_policy_docs",
     "description": (

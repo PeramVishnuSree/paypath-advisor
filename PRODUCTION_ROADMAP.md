@@ -112,9 +112,17 @@ infrastructure changes. All of this landed on the current codebase.
 
 ---
 
-# Milestone 2 — Light compliance surface (demo-scoped)
+# Milestone 2 — Light compliance surface (demo-scoped)  ✅ **COMPLETE**
 For a portfolio demo we do **not** build full Terms of Service or commission a legal
 review. We do the proportionate minimum so no one mistakes the demo for real advice.
+
+> **Status (2026-12-24):** shipped. The in-app banner (M1.5) plus a collapsible
+> "About this demo & your data" panel in `src/app.py` carry the disclaimer, scope, and
+> a plain-English privacy note; a "Demo scope & privacy" section was added to
+> `README.md` for portfolio reviewers. Accuracy framing is enforced by showing the
+> dated snapshot on every policy citation — `retriever.source_meta()` reads each
+> source's `SNAPSHOT DATE` header and the evidence panel renders it. No formal
+> ToS/legal review (out of scope for a demo).
 
 ### 2.1 Demo disclaimer + short privacy note
 - **Goal:** anyone opening the demo immediately understands it is a demonstration, not

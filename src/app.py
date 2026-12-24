@@ -19,6 +19,7 @@ import gradio as gr
 
 from src.agent import get_agent
 from src.config import CONFIGS, DEFAULT_EVAL_CONFIGS
+from src.tools import retriever
 
 EXAMPLES = [
     "What is the average annual cost of attendance at San Jose State University?",
@@ -94,8 +95,14 @@ def format_evidence(trace: list[dict]) -> str:
                          f"{'…' if len(res) > 320 else ''}")
     if citations:
         lines.append("\n**Sources cited:**")
-        lines.extend(f"- `{c}`" if c.endswith(".txt") else f"- {c}"
-                     for c in sorted(citations))
+        for c in sorted(citations):
+            if c.endswith(".txt"):
+                meta = retriever.source_meta(c)
+                date = meta.get("snapshot_date")
+                suffix = f" — snapshot {date}" if date else ""
+                lines.append(f"- `{c}`{suffix}")
+            else:
+                lines.append(f"- {c}")
     return "\n".join(lines)
 
 
@@ -164,6 +171,26 @@ def build_ui() -> gr.Blocks:
         with gr.Accordion("Evidence & sources", open=True):
             evidence = gr.Markdown()
         gr.Examples(EXAMPLES, inputs=query, label="Try an example")
+        with gr.Accordion("About this demo & your data", open=False):
+            gr.Markdown(
+                "**What this is.** PayPath is a student project that demonstrates a "
+                "*grounded* assistant for U.S. undergraduate college cost, federal "
+                "financial aid, and federal student-loan repayment. It presents figures "
+                "and explains options; it is **not** personalized financial advice and "
+                "**not** reliable software for real decisions. Always verify with "
+                "official sources such as [StudentAid.gov](https://studentaid.gov).\n\n"
+                "**Accuracy.** Answers are grounded in the College Scorecard API, a "
+                "deterministic loan calculator, and dated StudentAid.gov policy "
+                "snapshots (currently 2026-12-01; each policy citation shows its "
+                "snapshot date). Policy changes after that date are not reflected, and "
+                "answers may still contain errors.\n\n"
+                "**Your data / privacy.** This is a demo — **please don't enter real "
+                "personal or financial information.** Your question is sent to a local "
+                "language model only to produce an answer. There are no user accounts. "
+                "Messages that appear to contain sensitive identifiers (Social Security, "
+                "bank, or card numbers) are blocked before the model sees them and are "
+                "not stored. Don't rely on this demo to keep anything confidential."
+            )
         gr.Markdown(
             "<sub>Data snapshot: StudentAid.gov policies as of Dec 2026 "
             "(reflects OBBBA changes and the SAVE court order). Cost/earnings via "

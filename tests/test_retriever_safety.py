@@ -90,6 +90,18 @@ def test_integration_save_conflict_surfaced():
     assert "[CONFLICT]" in out
 
 
+# ---- Source provenance / snapshot dates (M2.2) ----
+
+def test_source_meta_has_snapshot_date():
+    meta = retriever.source_meta("pslf_public_service_forgiveness_2026-12.txt")
+    assert meta.get("snapshot_date") == "2026-12-01"
+    assert meta.get("source_url", "").startswith("https://studentaid.gov")
+
+
+def test_source_meta_unknown_file_empty():
+    assert retriever.source_meta("does_not_exist.txt") == {}
+
+
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items())
              if k.startswith("test_") and callable(v)]

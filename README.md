@@ -11,6 +11,18 @@ model's memory. SJSU is the running demo example; the assistant works nationally
 **Runs fully locally** via [Ollama](https://ollama.com) — no API keys, no per-call
 cost. The two models compared are `llama3.1:8b` and `llama3.2:3b`.
 
+## Demo scope & privacy
+PayPath is a **portfolio/demo project**, not reliable software for real financial
+decisions. Please **don't enter real personal or financial information**. A question
+is sent to a local language model only to produce an answer; there are no user
+accounts, and messages that appear to contain sensitive identifiers (Social Security,
+bank, or card numbers) are **blocked before the model sees them and are not stored**.
+Answers are grounded in the College Scorecard API, a deterministic loan calculator,
+and dated StudentAid.gov policy snapshots, but may still contain errors — always
+verify with official sources such as [StudentAid.gov](https://studentaid.gov). See
+[`PRODUCTION_ROADMAP.md`](PRODUCTION_ROADMAP.md) for the plan to take this from a demo
+to a hosted service, safety first.
+
 ## Architecture
 
 ```
@@ -147,10 +159,17 @@ and scope refusals; gaps remain in cross-document conflict detection and PII han
 - **RAG is a static snapshot** (Dec 2026). Federal policy changes (OBBBA, the SAVE
   court order) mean the corpus must be refreshed to stay correct.
 - **Scope:** U.S. undergraduate + federal loans only. Not personalized financial advice.
-- **Two open safety gaps:** conflict detection and PII guardrail (see safety results).
+
+## Safety hardening (in-app)
+The assistant now ships with a first layer of in-app safety controls (see
+[`PRODUCTION_ROADMAP.md`](PRODUCTION_ROADMAP.md), Milestone 1), covered by unit tests
+in `tests/`:
+- **PII guardrail** — blocks SSN / card / bank numbers before the model or logs.
+- **Output-grounding enforcement** — flags factual claims not backed by a tool call.
+- **Conflict detection** — surfaces disagreeing policy figures instead of picking one.
+- **Prompt-injection hardening** — strips instruction-like text from retrieved passages.
 
 ## Future work
-- Close the conflict-detection and PII gaps.
 - Add a frontier model (Claude/GPT) back to the comparison for a full model axis.
 - Retrieval upgrade (embeddings over TF-IDF) and automatic corpus refresh.
 - Inline clickable citations linking each claim to its source passage.
