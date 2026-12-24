@@ -13,8 +13,16 @@ from __future__ import annotations
 import requests
 
 from src import config
+from src.infra.cache import TTLCache
+from src.infra.resilience import CircuitBreaker, CircuitOpenError, retry_call
 
 BASE_URL = "https://api.data.gov/ed/collegescorecard/v1/schools"
+REQUEST_TIMEOUT = 20  # seconds, per attempt
+
+# Resilience (roadmap M4.3): cache idempotent lookups, retry transient failures, and
+# stop hammering the API when it is consistently down.
+_CACHE = TTLCache(ttl_seconds=6 * 3600)
+_BREAKER = CircuitBreaker(fail_max=5, reset_after=30.0)
 
 # The Scorecard field names we care about. Keeping this list explicit documents
 # exactly what the assistant can ground on.
@@ -51,6 +59,11 @@ def lookup_college(name: str) -> dict:
             "(free key at https://api.data.gov/signup/)."
         )
 
+    cache_key = name.strip().lower()
+    cached = _CACHE.get(cache_key)
+    if cached is not None:
+        return cached
+
     params = {
         "api_key": config.SCORECARD_API_KEY,
         "school.name": name,
@@ -59,22 +72,36 @@ def lookup_college(name: str) -> dict:
         "sort": "latest.student.size:desc",  # prefer the larger matching campus
     }
 
-    try:
-        resp = requests.get(BASE_URL, params=params, timeout=20)
+    def _do_request():
+        resp = requests.get(BASE_URL, params=params, timeout=REQUEST_TIMEOUT)
         resp.raise_for_status()
-    except requests.RequestException as exc:  # network / HTTP error
+        return resp
+
+    try:
+        resp = _BREAKER.call(
+            lambda: retry_call(_do_request, retries=2, backoff=0.5,
+                               exceptions=(requests.RequestException,))
+        )
+    except CircuitOpenError:
+        raise ScorecardError(
+            "The College Scorecard service is temporarily unavailable. "
+            "Please try again in a moment."
+        )
+    except requests.RequestException as exc:  # network / HTTP error after retries
         raise ScorecardError(f"Scorecard API request failed: {exc}") from exc
 
     results = resp.json().get("results", [])
     if not results:
-        return {"found": False, "query": name}
+        not_found = {"found": False, "query": name}
+        _CACHE.set(cache_key, not_found)
+        return not_found
 
     top = results[0]
     net_price = (
         top.get("latest.cost.avg_net_price.public")
         or top.get("latest.cost.avg_net_price.private")
     )
-    return {
+    result = {
         "found": True,
         "name": top.get("school.name"),
         "city": top.get("school.city"),
@@ -86,6 +113,8 @@ def lookup_college(name: str) -> dict:
         "completion_rate_4yr": top.get("latest.completion.completion_rate_4yr_150nt"),
         "other_matches": [r.get("school.name") for r in results[1:]],
     }
+    _CACHE.set(cache_key, result)
+    return result
 
 
 SCORECARD_TOOL_SCHEMA = {
