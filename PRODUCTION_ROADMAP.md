@@ -1,6 +1,6 @@
 # PayPath — Production Roadmap
 
-**Status:** planning · **Owner:** Vishnu Peram · **Last updated:** 2026-12-24
+**Status:** M1–M7 complete (demo scope), M8 mostly complete · **Owner:** Vishnu Peram · **Last updated:** 2026-12-24
 
 **Target: a portfolio-grade public demo.** The goal is a hosted version that people
 reviewing the portfolio can open and interact with to see what PayPath does. It is
@@ -148,8 +148,16 @@ review. We do the proportionate minimum so no one mistakes the demo for real adv
 
 ---
 
-# Milestone 3 — Safety regression gates (lock it in)
+# Milestone 3 — Safety regression gates (lock it in)  ✅ **COMPLETE**
 Make the safety properties from M1–M2 impossible to break silently.
+
+> **Status (2026-12-24):** shipped. `.github/workflows/ci.yml` runs the full
+> `tests/` suite on every push/PR as a required gate (`pytest.ini`,
+> `requirements-dev.txt`). Added deterministic unit tests: `test_calculator.py`
+> (golden loan math), `test_registry.py` (tool wiring/error handling), and
+> `test_agent_wrapper.py` (PII block + grounding enforcement via a fake adapter,
+> no model needed). **40 tests pass.** The model-based `eval/` suites stay a
+> separate local-against-Ollama step (CI has no GPU).
 
 ### 3.1 Expand and wire the safety + evaluation suites into CI
 - **Goal:** every code change and every model swap must pass the safety tests and the
@@ -175,8 +183,18 @@ Make the safety properties from M1–M2 impossible to break silently.
 
 ---
 
-# Milestone 4 — Core hardening & serving
+# Milestone 4 — Core hardening & serving  ✅ **COMPLETE (demo scope)**
 Make the service robust and ready to run as more than one process.
+
+> **Status (2026-12-24):** shipped. New `src/infra/` package: `resilience.py`
+> (retry-with-backoff + circuit breaker), `cache.py` (TTL cache), `ratelimit.py`
+> (per-client token bucket). The Scorecard client now caches lookups and retries
+> transient failures behind a breaker (`src/tools/scorecard.py`). `src/llm/factory.py`
+> re-enabled hosted providers (openai/anthropic) behind the provider-neutral adapter
+> for the M4.1 model-hosting switch. A stateless FastAPI backend (`src/api.py`) exposes
+> `/health` and a rate-limited `/ask` with security headers. Covered by `test_infra.py`
+> and `test_scorecard_resilience.py` (network stubbed). **Remaining as a decision:**
+> picking/paying for the hosted model and a managed cache when going multi-process.
 
 ### 4.1 Model hosting decision
 - **Goal:** inference that scales and maximizes answer correctness.
@@ -214,8 +232,15 @@ Make the service robust and ready to run as more than one process.
 
 ---
 
-# Milestone 5 — Observability (PII-safe)
+# Milestone 5 — Observability (PII-safe)  ✅ **COMPLETE (demo scope)**
 See what the system is actually doing, without collecting what we shouldn't.
+
+> **Status (2026-12-24):** shipped. `src/infra/obs.py` provides in-process metrics
+> (request/tool/error/no-tool counts, latency p50/p95) and structured JSON logging that
+> routes every free-text field through the PII scrubber, so logs never capture a user's
+> SSN/card/bank data. Wired into the UI (`src/app.py`) and the API (`src/api.py`, which
+> exposes `/metrics`). Covered by `test_obs.py`. **Remaining as infra:** shipping these
+> to a real backend (Prometheus/OTEL) and dashboards/alerts when multi-process.
 
 - **Goal:** metrics (latency p50/p95, tool-call and routing rates, error rate,
   abstention rate, LLM cost per request), request tracing, dashboards/alerts, and a user
@@ -229,7 +254,16 @@ See what the system is actually doing, without collecting what we shouldn't.
 
 ---
 
-# Milestone 6 — RAG productionization (freshness = correctness = safety)
+# Milestone 6 — RAG productionization (freshness = correctness = safety)  ✅ **COMPLETE (demo scope)**
+
+> **Status (2026-12-24):** shipped. `retriever.corpus_freshness()` reports newest/oldest
+> snapshot dates and flags stale/undated sources; `scripts/refresh_corpus.py` runs it as
+> a schedulable check with a non-zero exit for CI gating. A pluggable embedding backend
+> (`src/tools/embedding_retriever.py`, selected by `RETRIEVER_BACKEND=embedding`) is
+> wired in with a safe fallback to TF-IDF when sentence-transformers isn't installed.
+> Per-passage provenance (source + snapshot date) was added in M2. Covered by
+> `test_corpus.py`. **Remaining:** actually installing the embedding stack + a vector DB,
+> and automating the re-ingest (currently a documented manual step).
 - **Goal:** retrieval that is accurate, current, and traceable, so stale federal policy
   never gets presented as truth.
 - **Choices considered:** (a) keep static TF-IDF on a frozen snapshot; (b) embeddings +
@@ -243,7 +277,15 @@ See what the system is actually doing, without collecting what we shouldn't.
 
 ---
 
-# Milestone 7 — Deployment (demo-scoped)
+# Milestone 7 — Deployment (demo-scoped)  ✅ **COMPLETE (artifacts ready)**
+
+> **Status (2026-12-24):** deployment artifacts shipped. `Dockerfile` (non-root,
+> `$PORT`-aware, secrets from env), `.dockerignore` (excludes `.env`, tests, archives),
+> and `render.yaml` (one-service PaaS deploy over HTTPS with secrets injected from the
+> dashboard). `src/app.py` now binds `0.0.0.0` and honors `$PORT`. **Your remaining
+> step (external):** create the PaaS service, set the secrets, point at a hosted model,
+> and deploy — see "What you need to do" in the session summary.
+
 - **Goal:** a public URL reviewers can open, deployed repeatably and served over HTTPS.
 - **Choices considered:** (a) manual deploy from a laptop; (b) a containerized service on
   a simple PaaS (e.g., Render / Fly / Cloud Run) with HTTPS, env-based config, and basic
@@ -258,8 +300,17 @@ See what the system is actually doing, without collecting what we shouldn't.
 
 ---
 
-# Milestone 8 — UX improvements
+# Milestone 8 — UX improvements  ◑ **MOSTLY COMPLETE**
 Deferred on purpose: these improve the product but are not safety or launch blockers.
+
+> **Status (2026-12-24):** **multi-turn memory** and **clickable citations** shipped;
+> clarifying follow-ups were already handled by the system prompt. Multi-turn: optional
+> `history` threaded through `agent.ask()` and both adapters (default None keeps the eval
+> single-turn), with the Gradio UI holding conversation state in a `gr.State`. Citations
+> now link to each source's URL and show its snapshot date. Covered by `test_multiturn.py`.
+> **Deferred:** true token-level streaming — it requires reworking the tool-calling loop
+> to stream (SSE), which is a larger change than fits the demo; the UI's working-indicator
+> covers perceived latency for now.
 
 - **Streaming responses** — the biggest perceived-latency win; peer testing flagged
   latency directly.
@@ -280,3 +331,11 @@ Deferred on purpose: these improve the product but are not safety or launch bloc
 ## Suggested order of execution
 M1 → M2 → M3 → M4 → M5 → M6 → M7, with M8 interleaved opportunistically once M1–M4 are
 in place. M1 can begin immediately with no infrastructure changes.
+
+## Progress
+All milestones have been implemented at demo scope (M1–M7 complete; M8 mostly complete,
+token-streaming deferred). The safety and unit tests live in `tests/` (run with
+`pytest`) and gate CI via `.github/workflows/ci.yml`. The remaining work is the external
+steps only you can take: choosing/funding a hosted model, creating the PaaS service and
+setting its secrets, and (optionally) installing the embedding stack. See the handoff
+notes for the exact list.
