@@ -106,6 +106,21 @@ Configs (`src/config.py`): `local-grounded` (8B, tools+RAG), `local-nogrounding`
 (8B, no tools/RAG), `local3b-grounded` (3B, tools+RAG), `local-qwen-grounded`
 (Qwen 7B, tools+RAG).
 
+### Tests & deploy
+```bash
+pip install -r requirements-dev.txt
+pytest tests/                       # deterministic unit + safety tests (CI gate)
+python scripts/refresh_corpus.py    # policy-snapshot freshness check
+
+# Optional FastAPI backend (roadmap M4.2):
+pip install fastapi uvicorn && uvicorn src.api:app --port 8000
+
+# Container (roadmap M7):
+docker build -t paypath . && docker run -p 7860:7860 --env-file .env paypath
+```
+See [`PRODUCTION_ROADMAP.md`](PRODUCTION_ROADMAP.md) for the full productionization plan
+(`render.yaml` deploys the container to a PaaS over HTTPS).
+
 ## Comparisons
 1. **Config axis** — grounding ON vs. OFF (`local-grounded` vs. `local-nogrounding`):
    what grounding buys in factual accuracy.

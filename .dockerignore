@@ -1,0 +1,18 @@
+# Never ship secrets or local cruft into the image.
+.env
+.env.*
+*.key
+.venv/
+__pycache__/
+*.pyc
+.git/
+.github/
+.gradio/
+eval/
+tests/
+final project artifacts/
+*.zip
+*.pptx
+*.pdf
+*.mov
+.DS_Store

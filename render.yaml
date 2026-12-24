@@ -1,0 +1,24 @@
+# One-service deploy for a PaaS (Render-style) — roadmap M7, demo scope.
+# Deploys the container, serves over HTTPS, and injects secrets from the dashboard.
+# Equivalent configs apply to Fly.io or Cloud Run; the Dockerfile is the portable part.
+services:
+  - type: web
+    name: paypath-demo
+    env: docker
+    dockerfilePath: ./Dockerfile
+    plan: starter
+    healthCheckPath: /            # Gradio serves the UI at the root
+    envVars:
+      - key: PORT
+        value: "7860"
+      # Set these in the dashboard as SECRETS (never commit them):
+      - key: SCORECARD_API_KEY
+        sync: false
+      # Point at a hosted model for a public demo (local Ollama does not scale):
+      - key: OLLAMA_BASE_URL
+        sync: false
+      # Optional hosted providers:
+      - key: OPENAI_API_KEY
+        sync: false
+      - key: ANTHROPIC_API_KEY
+        sync: false
