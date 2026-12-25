@@ -11,14 +11,16 @@ services:
     envVars:
       - key: PORT
         value: "7860"
+      # The public demo runs on the hosted Claude Haiku 5.5 config (no GPU on PaaS).
+      - key: UI_DEFAULT_CONFIG
+        value: "hosted-grounded"
       # Set these in the dashboard as SECRETS (never commit them):
-      - key: SCORECARD_API_KEY
-        sync: false
-      # Point at a hosted model for a public demo (local Ollama does not scale):
-      - key: OLLAMA_BASE_URL
-        sync: false
-      # Optional hosted providers:
-      - key: OPENAI_API_KEY
-        sync: false
       - key: ANTHROPIC_API_KEY
         sync: false
+      - key: SCORECARD_API_KEY
+        sync: false
+      # Optional overrides:
+      # - key: HOSTED_MODEL_ID   # override the exact Claude model id if needed
+      #   sync: false
+      # - key: OPENAI_API_KEY    # only if you switch the hosted config to OpenAI
+      #   sync: false

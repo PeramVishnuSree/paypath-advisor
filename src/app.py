@@ -19,7 +19,7 @@ import time
 import gradio as gr
 
 from src.agent import get_agent
-from src.config import CONFIGS, DEFAULT_EVAL_CONFIGS
+from src.config import CONFIGS, DEFAULT_EVAL_CONFIGS, UI_DEFAULT_CONFIG
 from src.infra import obs
 from src.tools import retriever
 
@@ -159,7 +159,7 @@ def _unlock_ui():
 
 def build_ui() -> gr.Blocks:
     choices = [(CONFIGS[k].label, k) for k in CONFIGS]
-    default = DEFAULT_EVAL_CONFIGS[0]
+    default = UI_DEFAULT_CONFIG if UI_DEFAULT_CONFIG in CONFIGS else DEFAULT_EVAL_CONFIGS[0]
     with gr.Blocks(title="PayPath") as demo:
         gr.Markdown(
             "# PayPath — College Cost, Aid & Loan-Repayment Advisor\n"

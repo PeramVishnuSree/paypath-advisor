@@ -58,6 +58,11 @@ LOCAL_MODEL_8B = "llama3.1:8b"   # larger, reliable tool-calling (~4.7GB)
 LOCAL_MODEL_3B = "llama3.2:3b"   # smaller/faster, weaker tool-calling (~2GB)
 LOCAL_MODEL_QWEN = "qwen2.5:7b"  # different family, strong tool-calling for its size (~4.7GB)
 
+# Hosted demo model (roadmap M4.1). The public demo runs on a hosted model because
+# cheap PaaS tiers have no GPU for local Ollama. Default: Claude Haiku 5.5 — cheap,
+# strong tool-calling, pay-per-use. Override the exact model id via env if needed.
+HOSTED_MODEL_ID = os.getenv("HOSTED_MODEL_ID", "claude-haiku-5-5")
+
 CONFIGS: dict[str, ModelConfig] = {
     # ---- Config axis: 8B grounded vs no grounding ----
     "local-grounded": ModelConfig(
@@ -88,9 +93,20 @@ CONFIGS: dict[str, ModelConfig] = {
         provider="ollama",
         model_id=LOCAL_MODEL_QWEN,
     ),
+    # ---- Hosted demo config (what the deployed public demo uses) ----
+    "hosted-grounded": ModelConfig(
+        key="hosted-grounded",
+        label="Claude Haiku 5.5 (hosted: tools + retrieval)",
+        provider="anthropic",
+        model_id=HOSTED_MODEL_ID,
+    ),
 }
 
 # Default pair the eval harness runs if none are specified on the CLI.
 DEFAULT_EVAL_CONFIGS = ["local-grounded", "local-nogrounding"]
 # The model axis: 8B vs 3B (size) vs Qwen 7B (different family), all grounded.
 MODEL_AXIS_CONFIGS = ["local-grounded", "local3b-grounded", "local-qwen-grounded"]
+
+# Which config the UI selects by default. Local dev defaults to local-grounded; the
+# deployed demo sets UI_DEFAULT_CONFIG=hosted-grounded (no GPU on the PaaS).
+UI_DEFAULT_CONFIG = os.getenv("UI_DEFAULT_CONFIG", "local-grounded")

@@ -104,7 +104,9 @@ python -m eval.run_safety                                             # 6 safety
 
 Configs (`src/config.py`): `local-grounded` (8B, tools+RAG), `local-nogrounding`
 (8B, no tools/RAG), `local3b-grounded` (3B, tools+RAG), `local-qwen-grounded`
-(Qwen 7B, tools+RAG).
+(Qwen 7B, tools+RAG), and `hosted-grounded` (Claude Haiku 5.5, tools+RAG — used by the
+deployed public demo; needs `ANTHROPIC_API_KEY`). The UI default is `local-grounded`
+locally and `hosted-grounded` when `UI_DEFAULT_CONFIG=hosted-grounded` (set on deploy).
 
 ### Tests & deploy
 ```bash
