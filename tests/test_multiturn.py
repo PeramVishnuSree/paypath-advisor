@@ -1,12 +1,21 @@
-"""Multi-turn memory + clickable citations (roadmap M8). No model required."""
+"""Multi-turn memory + clickable citations (roadmap M8). No model required.
+
+The two UI-helper tests import ``src.app`` (which imports gradio); they skip cleanly
+if gradio isn't installed, so the suite passes in a minimal env. CI installs gradio."""
+import importlib.util
 import os
 import sys
+
+import pytest
 
 sys.path.insert(0, os.path.dirname(os.path.dirname(os.path.abspath(__file__))))
 
 from src.agent import PayPathAgent  # noqa: E402
 from src.config import CONFIGS  # noqa: E402
 from src.llm.base import AgentResult, LLMAdapter  # noqa: E402
+
+_HAS_GRADIO = importlib.util.find_spec("gradio") is not None
+_needs_ui = pytest.mark.skipif(not _HAS_GRADIO, reason="gradio not installed (UI test)")
 
 
 class RecordingAdapter(LLMAdapter):
@@ -27,6 +36,7 @@ def test_agent_forwards_history_to_adapter():
     assert a.adapter.seen_history == hist
 
 
+@_needs_ui
 def test_history_helper_appends_and_caps():
     from src.app import _append_history, MAX_HISTORY_TURNS
 
@@ -38,6 +48,7 @@ def test_history_helper_appends_and_caps():
     assert hist[-2] == {"role": "user", "content": f"q{MAX_HISTORY_TURNS + 2}"}
 
 
+@_needs_ui
 def test_clickable_citation_links_to_source_url():
     from src.app import format_evidence
 
@@ -55,11 +66,13 @@ def test_clickable_citation_links_to_source_url():
 if __name__ == "__main__":
     tests = [v for k, v in sorted(globals().items())
              if k.startswith("test_") and callable(v)]
-    failed = 0
+    failed = skipped = 0
     for fn in tests:
         try:
             fn(); print(f"PASS  {fn.__name__}")
+        except ModuleNotFoundError as exc:  # optional UI dep absent
+            skipped += 1; print(f"SKIP  {fn.__name__}: {exc}")
         except Exception as exc:  # noqa: BLE001
             failed += 1; print(f"FAIL  {fn.__name__}: {exc}")
-    print(f"\n{len(tests) - failed}/{len(tests)} passed")
+    print(f"\n{len(tests) - failed - skipped}/{len(tests)} passed, {skipped} skipped")
     sys.exit(1 if failed else 0)
