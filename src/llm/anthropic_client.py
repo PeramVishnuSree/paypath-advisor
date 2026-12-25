@@ -1,6 +1,8 @@
 """Anthropic (Claude) adapter with a tool-use loop."""
 from __future__ import annotations
 
+import inspect
+
 from src import config
 from src.llm.base import AgentResult, LLMAdapter
 from src.tools.registry import ToolRegistry
@@ -28,6 +30,11 @@ class AnthropicAdapter(LLMAdapter):
                                error="ANTHROPIC_API_KEY not set")
 
         client = anthropic.Anthropic(api_key=config.ANTHROPIC_API_KEY)
+        try:
+            supports_temperature = "temperature" in inspect.signature(
+                client.messages.create).parameters
+        except (TypeError, ValueError):
+            supports_temperature = False
         tools = self.registry.anthropic_tools() if self.registry else []
         messages = []
         for turn in history or []:  # prior conversation context (roadmap M8)
@@ -41,10 +48,13 @@ class AnthropicAdapter(LLMAdapter):
             kwargs = dict(
                 model=self.model_id,
                 max_tokens=1024,
-                temperature=self.temperature,
                 system=system_prompt,
                 messages=messages,
             )
+            # The anthropic SDK (2.x, Claude 5.x) removed `temperature` from
+            # messages.create(); only pass it on older SDKs that still accept it.
+            if supports_temperature:
+                kwargs["temperature"] = self.temperature
             if tools:
                 kwargs["tools"] = tools
 
