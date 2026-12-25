@@ -12,6 +12,7 @@ Share for testing:  python -m src.app --share      (creates a temporary public U
 from __future__ import annotations
 
 import json
+import os
 import re
 import sys
 import time
@@ -157,9 +158,20 @@ def _unlock_ui():
     return gr.update(interactive=True, value="Ask")
 
 
+def visible_config_keys() -> list[str]:
+    """Which configs the dropdown shows. VISIBLE_CONFIGS (comma-separated env) limits
+    them — the deployed demo sets it to the hosted config so the local Ollama options
+    (which have no GPU in the cloud) aren't offered. Unset shows all."""
+    env = os.getenv("VISIBLE_CONFIGS", "").strip()
+    keys = [k.strip() for k in env.split(",") if k.strip()] if env else list(CONFIGS)
+    keys = [k for k in keys if k in CONFIGS]
+    return keys or list(CONFIGS)
+
+
 def build_ui() -> gr.Blocks:
-    choices = [(CONFIGS[k].label, k) for k in CONFIGS]
-    default = UI_DEFAULT_CONFIG if UI_DEFAULT_CONFIG in CONFIGS else DEFAULT_EVAL_CONFIGS[0]
+    visible = visible_config_keys()
+    choices = [(CONFIGS[k].label, k) for k in visible]
+    default = UI_DEFAULT_CONFIG if UI_DEFAULT_CONFIG in visible else visible[0]
     with gr.Blocks(title="PayPath") as demo:
         gr.Markdown(
             "# PayPath — College Cost, Aid & Loan-Repayment Advisor\n"
@@ -228,8 +240,6 @@ def build_ui() -> gr.Blocks:
 
 
 if __name__ == "__main__":
-    import os
-
     share = "--share" in sys.argv
     # Container/PaaS-friendly (roadmap M7): bind all interfaces and honor $PORT.
     build_ui().launch(

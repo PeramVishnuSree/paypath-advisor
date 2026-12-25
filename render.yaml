@@ -14,6 +14,9 @@ services:
       # The public demo runs on the hosted Claude Haiku 5.5 config (no GPU on PaaS).
       - key: UI_DEFAULT_CONFIG
         value: "hosted-grounded"
+      # Only show the hosted config in the dropdown (local Ollama options can't run here).
+      - key: VISIBLE_CONFIGS
+        value: "hosted-grounded"
       # Set these in the dashboard as SECRETS (never commit them):
       - key: ANTHROPIC_API_KEY
         sync: false
